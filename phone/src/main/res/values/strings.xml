@@ -14,7 +14,7 @@
     <string name="compressed">Compressed to fit</string>
     <string name="label_block">Label block</string>
     <string name="tags_label">Tags</string>
-    <string name="last_used_first">last used first</string>
+    <string name="usual_at_this_time_first">usual at this time first</string>
     <string name="section_data">Data</string>
     <string name="export_help">Every point and tag, one row per block. Restore reads it back and only adds what is missing; tag colors follow this phone. A copy is also kept in Download/TimeTracker for the last 3 days.</string>
     <string name="restore_csv">Restore from CSV</string>

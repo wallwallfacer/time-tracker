@@ -12,7 +12,7 @@
     <string name="compressed">화면에 맞게 압축됨</string>
     <string name="label_block">블록 라벨 지정</string>
     <string name="tags_label">태그</string>
-    <string name="last_used_first">최근 사용순</string>
+    <string name="usual_at_this_time_first">이 시간대 자주 쓰는 순</string>
     <string name="section_data">데이터</string>
     <string name="export_help">모든 포인트와 태그를 블록당 한 행으로 내보냅니다. 복원하면 파일을 읽어 없는 항목만 추가하며, 태그 색상은 이 휴대전화의 설정을 따릅니다. 최근 3일분 사본도 Download/TimeTracker에 보관됩니다.</string>
     <string name="restore_csv">CSV에서 복원</string>

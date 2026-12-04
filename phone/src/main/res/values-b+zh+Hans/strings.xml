@@ -12,7 +12,7 @@
     <string name="compressed">已压缩显示</string>
     <string name="label_block">标注时间段</string>
     <string name="tags_label">标签</string>
-    <string name="last_used_first">最近使用优先</string>
+    <string name="usual_at_this_time_first">此时段常用优先</string>
     <string name="section_data">数据</string>
     <string name="export_help">每个时间点和标签，每个时间段一行。恢复时会读回文件，只添加缺少的部分；标签颜色以本机为准。最近 3 天的副本也会保存在 Download/TimeTracker 中。</string>
     <string name="restore_csv">从 CSV 恢复</string>
