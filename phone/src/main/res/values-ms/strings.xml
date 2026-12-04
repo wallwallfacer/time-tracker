@@ -12,7 +12,7 @@
     <string name="compressed">Dimampatkan supaya muat</string>
     <string name="label_block">Label blok</string>
     <string name="tags_label">Tag</string>
-    <string name="last_used_first">terbaru digunakan dahulu</string>
+    <string name="usual_at_this_time_first">kerap digunakan pada waktu ini dahulu</string>
     <string name="section_data">Data</string>
     <string name="export_help">Setiap titik dan tag, satu baris bagi setiap blok. Pemulihan membacanya semula dan hanya menambah yang tiada; warna tag mengikut telefon ini. Salinan untuk 3 hari terakhir turut disimpan dalam Download/TimeTracker.</string>
     <string name="restore_csv">Pulihkan daripada CSV</string>

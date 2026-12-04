@@ -56,6 +56,7 @@ import dev.timetracker.core.Block
 import dev.timetracker.core.Tag
 import dev.timetracker.core.formatDuration
 import dev.timetracker.core.formatTime
+import dev.timetracker.core.orderTagsFor
 import dev.timetracker.phone.R
 import java.time.ZoneId
 import kotlinx.coroutines.launch
@@ -66,7 +67,10 @@ private class TimeEdit(val at: Long, val onPick: (hour: Int, minute: Int) -> Uni
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LabelSheet(block: Block, vm: LabelSheetViewModel, zone: ZoneId, onDeleteStart: (Block) -> Unit, onDismiss: () -> Unit) {
-    val tags by vm.tags.collectAsStateWithLifecycle()
+    val allTags by vm.tags.collectAsStateWithLifecycle()
+    val points by vm.points.collectAsStateWithLifecycle()
+    // Tags usual at this block's time of day first; see orderTagsFor.
+    val tags = remember(allTags, points, block.start.id, zone) { orderTagsFor(block, allTags, points, zone) }
     val scope = rememberCoroutineScope()
     var note by remember(block.start.id) { mutableStateOf(block.start.note ?: "") }
     var edit by remember { mutableStateOf<TimeEdit?>(null) }
@@ -167,7 +171,7 @@ fun LabelSheetContent(
         )
         Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp, start = 2.dp, end = 2.dp)) {
             Text(stringResource(R.string.tags_label), Modifier.weight(1f), style = type.labelMedium, color = scheme.onSurfaceVariant)
-            Text(stringResource(R.string.last_used_first), style = type.bodySmall, color = scheme.onSurfaceVariant)
+            Text(stringResource(R.string.usual_at_this_time_first), style = type.bodySmall, color = scheme.onSurfaceVariant)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tags.forEach { tag -> TagChip(tag, selected = tag.id == block.start.tagId) { onTag(tag) } }
