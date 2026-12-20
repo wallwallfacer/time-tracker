@@ -17,6 +17,17 @@ class FormatTest {
 
     @Test fun `whole hours keep zero minutes`() = assertEquals("3h 0m", formatDuration(3 * 3_600_000L))
 
+    @Test fun `durations from a day up show days`() {
+        assertEquals("23h 59m", formatDuration(1_439 * 60_000L))
+        assertEquals("1d 0h 0m", formatDuration(24 * 3_600_000L))
+        assertEquals("1d 1h 30m", formatDuration(25 * 3_600_000L + 30 * 60_000L))
+        assertEquals("8d 13h 0m", formatDuration(205 * 3_600_000L))
+    }
+
+    @Test fun `elapsed from a day up shows days`() {
+        assertEquals("1d 1h 0m 05s", formatElapsed(25 * 3_600_000L + 5_000L))
+    }
+
     @Test fun `truncates never rounds`() {
         assertEquals("59s", formatDuration(59_999))
         assertEquals("59m", formatDuration(3_599_999))
@@ -41,6 +52,16 @@ class FormatTest {
         assertEquals(listOf("42초", "35분", "3시간 10분", "1시간 5분 03초"), both("ko"))
         assertEquals(listOf("42s", "35m", "3j 10m", "1j 5m 03s"), both("ms"))
         assertEquals(both("en"), both("fr")) // no units of its own
+    }
+
+    @Test fun `day units follow the language`() {
+        val d = 25 * 3_600_000L + 30 * 60_000L
+        assertEquals("1d 1h 30m", formatDuration(d, Locale.forLanguageTag("en")))
+        assertEquals("1天1小时30分", formatDuration(d, Locale.forLanguageTag("zh-Hans")))
+        assertEquals("1天1小時30分", formatDuration(d, Locale.forLanguageTag("zh-Hant")))
+        assertEquals("1日1時間30分", formatDuration(d, Locale.forLanguageTag("ja")))
+        assertEquals("1일 1시간 30분", formatDuration(d, Locale.forLanguageTag("ko")))
+        assertEquals("1h 1j 30m", formatDuration(d, Locale.forLanguageTag("ms")))
     }
 
     @Test fun `chinese without a script follows the region`() {
