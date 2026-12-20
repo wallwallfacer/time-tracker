@@ -111,11 +111,11 @@ internal fun DialRing(args: DayHeaderArgs) {
             val b = live.block
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    formatElapsed(b.visibleEnd - b.visibleStart, appLocale()),
+                    formatElapsed(b.block.durationMs, appLocale()),
                     style = MaterialTheme.typography.headlineMedium.tabular.copy(fontSize = 24.sp, lineHeight = 28.sp), color = ink, textAlign = TextAlign.Center,
                 )
                 Text(
-                    stringResource(R.string.since_time, formatTime(b.visibleStart, args.zone)),
+                    stringResource(R.string.since_time, formatTime(b.block.start.at, args.zone)),
                     style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
                 )
             }

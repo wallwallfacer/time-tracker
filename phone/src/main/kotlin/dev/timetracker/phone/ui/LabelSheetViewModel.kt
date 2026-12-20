@@ -8,6 +8,7 @@ import dev.timetracker.core.Tag
 import dev.timetracker.core.midpoint
 import dev.timetracker.core.moveBounds
 import dev.timetracker.core.resolvePickedTime
+import dev.timetracker.core.steppedTime
 import dev.timetracker.phone.data.PointRepository
 import dev.timetracker.phone.sync.LatestPublisher
 import java.time.ZoneId
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class LabelSheetViewModel(
     private val repo: PointRepository,
@@ -59,6 +62,8 @@ class LabelSheetViewModel(
     /** Fires when a picked time fits between the neighbours on no nearby date; the point was left unchanged. */
     val moveRejected: SharedFlow<Unit> = moveRejections
 
+    private val moves = Mutex()
+
     fun moveStart(block: Block, hour: Int, minute: Int, zone: ZoneId) =
         move(block.start, hour, minute, zone) { startBounds(block, it) }
 
@@ -69,18 +74,40 @@ class LabelSheetViewModel(
     /** Reads the latest points inside the coroutine so bounds are never stale; never clamps. */
     private fun move(point: Point, hour: Int, minute: Int, zone: ZoneId, bounds: (List<Point>) -> LongRange) {
         viewModelScope.launch {
-            val at = resolvePickedTime(point.at, hour, minute, bounds(repo.points.first()), zone)
-            if (at == null) {
-                moveRejections.tryEmit(Unit)
-                return@launch
+            moves.withLock {
+                val at = resolvePickedTime(point.at, hour, minute, bounds(repo.points.first()), zone)
+                if (at == null) {
+                    moveRejections.tryEmit(Unit)
+                    return@withLock
+                }
+                repo.movePoint(point.id, at)
+                publisher.publish(repo.newestAt())
             }
-            repo.movePoint(point.id, at)
-            publisher.publish(repo.newestAt())
+        }
+    }
+
+    fun nudgeStart(pointId: String, deltaMs: Long) = nudge(pointId, deltaMs)
+
+    fun nudgeEnd(pointId: String, deltaMs: Long) = nudge(pointId, deltaMs)
+
+    /** Steps silently within moveBounds; clamping at a neighbour or now is not a rejection. */
+    private fun nudge(pointId: String, deltaMs: Long) {
+        viewModelScope.launch {
+            moves.withLock {
+                val all = repo.points.first()
+                val current = all.firstOrNull { it.id == pointId }?.at ?: return@withLock
+                val target = steppedTime(all, pointId, deltaMs, clock()) ?: return@withLock
+                if (target == current) return@withLock
+                repo.movePoint(pointId, target)
+                publisher.publish(repo.newestAt())
+            }
         }
     }
 
     /** Returns the new, unlabeled point so the caller can open the time picker on it. */
     suspend fun insertMidpoint(block: Block): Point =
-        repo.insertManual(midpoint(block)).also { publisher.publish(repo.newestAt()) }
+        moves.withLock {
+            repo.insertManual(midpoint(block)).also { publisher.publish(repo.newestAt()) }
+        }
 
 }
