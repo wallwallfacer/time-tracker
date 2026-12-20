@@ -81,8 +81,9 @@ private val CardShape = RoundedCornerShape(18.dp)
 @Composable
 fun TimelineRowItem(row: TimelineRow, zone: ZoneId, onClick: () -> Unit, onLongClick: () -> Unit) {
     val visible = row.block
-    val ms = visible.visibleEnd - visible.visibleStart
-    val current = visible.block.isCurrent
+    val block = visible.block
+    val ms = block.durationMs
+    val current = block.isCurrent
     val size = railSize(ms, current)
     val tones = row.tag?.let { tagTones(it.color) }
     val scheme = MaterialTheme.colorScheme
@@ -98,7 +99,7 @@ fun TimelineRowItem(row: TimelineRow, zone: ZoneId, onClick: () -> Unit, onLongC
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            formatTime(visible.visibleStart, zone),
+            formatTime(block.start.at, zone),
             Modifier.width(44.dp).padding(top = 11.dp),
             style = MaterialTheme.typography.labelMedium.tabular,
             color = scheme.onSurfaceVariant,

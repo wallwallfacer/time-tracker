@@ -188,9 +188,9 @@ private fun doseTones(color: Int, @Suppress("UNUSED_PARAMETER") scheme: ColorSch
 @Composable
 private fun DoseRow(args: TimelineRowArgs) {
     val row = args.row
-    val visible = row.block
-    val ms = visible.visibleEnd - visible.visibleStart
-    val current = visible.block.isCurrent
+    val block = row.block.block
+    val ms = block.durationMs
+    val current = block.isCurrent
     val tones = row.tag?.let { tagTones(it.color) }
     val scheme = MaterialTheme.colorScheme
     val pulse = if (current) {
@@ -206,7 +206,7 @@ private fun DoseRow(args: TimelineRowArgs) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            formatTime(visible.visibleStart, args.zone),
+            formatTime(block.start.at, args.zone),
             Modifier.width(42.dp),
             style = MonoStyle(13).copy(color = scheme.onSurfaceVariant),
             textAlign = TextAlign.End,

@@ -211,12 +211,13 @@ private fun shadowColor() = if (MaterialTheme.colorScheme.surface.luminance() < 
 @Composable
 private fun StickerRow(args: TimelineRowArgs) {
     val visible = args.row.block
-    val ms = visible.visibleEnd - visible.visibleStart
-    val current = visible.block.isCurrent
+    val block = visible.block
+    val ms = block.durationMs
+    val current = block.isCurrent
     val labeled = args.row.tag != null
     val tones = args.row.tag?.let { tagTones(it.color) }
     val shadow = shadowColor()
-    val tilt = if ((visible.visibleStart / 60_000L) % 2 == 0L) -0.6f else 0.5f
+    val tilt = if ((block.start.at / 60_000L) % 2 == 0L) -0.6f else 0.5f
     val compressed = railSize(ms, current).compressed
     val interaction = remember { MutableInteractionSource() }
 
@@ -262,7 +263,7 @@ private fun StickerRow(args: TimelineRowArgs) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            formatTime(visible.visibleStart, args.zone), Modifier.width(42.dp),
+            formatTime(block.start.at, args.zone), Modifier.width(42.dp),
             style = MaterialTheme.typography.labelMedium.tabular.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End,
         )

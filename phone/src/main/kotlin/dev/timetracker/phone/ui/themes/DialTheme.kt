@@ -162,9 +162,10 @@ private val Swatch = RoundedCornerShape(3.dp)
 @Composable
 private fun DialRow(args: TimelineRowArgs) {
     val scheme = MaterialTheme.colorScheme
-    val block = args.row.block
-    val ms = block.visibleEnd - block.visibleStart
-    val live = block.block.isCurrent
+    val visible = args.row.block
+    val block = visible.block
+    val ms = block.durationMs
+    val live = block.isCurrent
     val tones = args.row.tag?.let { tagTones(it.color) }
     val ink = if (tones == null) scheme.onSurfaceVariant else scheme.onSurface
     val hairline = scheme.outlineVariant
@@ -178,7 +179,7 @@ private fun DialRow(args: TimelineRowArgs) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            formatTime(block.visibleStart, args.zone), Modifier.width(42.dp),
+            formatTime(block.start.at, args.zone), Modifier.width(42.dp),
             style = MaterialTheme.typography.bodyMedium.tabular, color = scheme.onSurfaceVariant,
         )
         Box(Modifier.padding(end = 6.dp).size(8.dp, 18.dp).clip(Swatch).background(tones?.rail ?: scheme.outline))

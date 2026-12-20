@@ -22,6 +22,14 @@ class EditsTest {
     }
     @Test fun `midpoint of block`() = assertEquals(150L, midpoint(Block(pts[0], pts[1], 200)))
 
+    @Test fun `stepped time within bounds`() = assertEquals(225L, steppedTime(pts, "b", 25, 1000))
+    @Test fun `stepped time clamps to previous point`() = assertEquals(100L, steppedTime(pts, "b", -500, 1000))
+    @Test fun `stepped time clamps to next point`() = assertEquals(300L, steppedTime(pts, "b", 500, 1000))
+    @Test fun `stepped time of last point clamps to now`() = assertEquals(1000L, steppedTime(pts, "c", 900, 1000))
+    @Test fun `stepped time of unknown point is null`() = assertNull(steppedTime(pts, "zzz", 25, 1000))
+    @Test fun `stepped time with empty bounds is null`() =
+        assertNull(steppedTime(listOf(p("a", 400), p("b", 300)), "a", 25, 250))
+
     private val utc: ZoneId = ZoneOffset.UTC
     private fun at(day: Int, h: Int, m: Int) = LocalDateTime.of(2026, 10, day, h, m).atZone(utc).toInstant().toEpochMilli()
 

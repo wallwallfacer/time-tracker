@@ -19,6 +19,14 @@ fun moveBounds(points: List<Point>, pointId: String, now: Long): LongRange {
     return lower..upper
 }
 
+/** [pointId]'s time stepped by [deltaMs], clamped into moveBounds so it never passes a neighbour or now. */
+fun steppedTime(points: List<Point>, pointId: String, deltaMs: Long, now: Long): Long? {
+    val point = points.firstOrNull { it.id == pointId } ?: return null
+    val bounds = moveBounds(points, pointId, now)
+    if (bounds.isEmpty()) return null
+    return (point.at + deltaMs).coerceIn(bounds)
+}
+
 /** Timestamp at which a new point splits [block] into two halves. */
 fun midpoint(block: Block): Long = block.start.at + block.durationMs / 2
 

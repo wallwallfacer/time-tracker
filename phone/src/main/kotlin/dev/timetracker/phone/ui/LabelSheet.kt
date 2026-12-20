@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -107,6 +108,8 @@ fun LabelSheet(block: Block, vm: LabelSheetViewModel, zone: ZoneId, onDeleteStar
                 }
             },
             onDelete = { onDeleteStart(block) },
+            onNudgeStart = { delta -> vm.nudgeStart(block.start.id, delta) },
+            onNudgeEnd = { delta -> block.end?.let { vm.nudgeEnd(it.id, delta) } },
         )
     }
 
@@ -140,16 +143,20 @@ fun LabelSheetContent(
     onNewTag: () -> Unit,
     onInsert: () -> Unit,
     onDelete: () -> Unit,
+    onNudgeStart: (Long) -> Unit = {},
+    onNudgeEnd: (Long) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
         Text(stringResource(R.string.label_block).uppercase(), style = type.labelSmall, color = scheme.onSurfaceVariant)
-        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TimeTile(formatTime(block.start.at, zone), onEditStart)
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = scheme.onSurfaceVariant)
-            if (block.end == null) TimeTile(stringResource(R.string.now), onClick = null)
-            else TimeTile(formatTime(block.endAt, zone), onEditEnd)
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BoundaryColumn(formatTime(block.start.at, zone), onEditStart, onNudgeStart, Modifier.weight(1f))
+            Box(Modifier.height(68.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = scheme.onSurfaceVariant)
+            }
+            if (block.end == null) BoundaryColumn(stringResource(R.string.now), onClick = null, onNudge = null, Modifier.weight(1f))
+            else BoundaryColumn(formatTime(block.endAt, zone), onEditEnd, onNudgeEnd, Modifier.weight(1f))
         }
         if (outOfRange) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -215,12 +222,41 @@ fun LabelSheetContent(
 
 private val ChipShape: RoundedCornerShape @Composable get() = RoundedCornerShape(LocalAppTheme.current.radii.chip)
 
+private const val StepMs = 5 * 60_000L
+
+/** One boundary: its time tile and, when editable, a pair of ±5m stepping buttons underneath. */
+@Composable
+private fun BoundaryColumn(text: String, onClick: (() -> Unit)?, onNudge: ((Long) -> Unit)?, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        TimeTile(text, onClick)
+        if (onNudge != null) {
+            val label = formatDuration(StepMs, appLocale())
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StepperButton("−$label", Modifier.weight(1f)) { onNudge(-StepMs) }
+                StepperButton("+$label", Modifier.weight(1f)) { onNudge(StepMs) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepperButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.height(44.dp),
+        shape = ChipShape,
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge.tabular, maxLines = 1)
+    }
+}
+
 /** A large tonal boundary-time button; [onClick] null shows a fixed value ("now"). */
 @Composable
-private fun RowScope.TimeTile(text: String, onClick: (() -> Unit)?) {
+private fun TimeTile(text: String, onClick: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
     Box(
-        Modifier.weight(1f).height(68.dp).clip(RoundedCornerShape(22.dp)).background(scheme.secondaryContainer)
+        Modifier.fillMaxWidth().height(68.dp).clip(RoundedCornerShape(22.dp)).background(scheme.secondaryContainer)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {

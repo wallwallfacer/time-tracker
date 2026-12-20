@@ -176,8 +176,9 @@ private val CardShape = RoundedCornerShape(16.dp)
 @Composable
 private fun DuskRow(args: TimelineRowArgs) {
     val visible = args.row.block
-    val ms = visible.visibleEnd - visible.visibleStart
-    val current = visible.block.isCurrent
+    val block = visible.block
+    val ms = block.durationMs
+    val current = block.isCurrent
     val tones = args.row.tag?.let { tagTones(it.color) }
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -193,7 +194,7 @@ private fun DuskRow(args: TimelineRowArgs) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            formatTime(visible.visibleStart, args.zone),
+            formatTime(block.start.at, args.zone),
             Modifier.width(42.dp).padding(top = 14.dp),
             style = MaterialTheme.typography.labelMedium.tabular,
             color = scheme.onSurfaceVariant,

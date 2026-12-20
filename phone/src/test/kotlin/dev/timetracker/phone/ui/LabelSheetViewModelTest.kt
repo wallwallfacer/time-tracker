@@ -41,10 +41,11 @@ class LabelSheetViewModelTest {
     private lateinit var db: AppDatabase
     private lateinit var repo: PointRepository
     private lateinit var vm: LabelSheetViewModel
+    private lateinit var context: android.content.Context
 
     @Before fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        context = ApplicationProvider.getApplicationContext()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         repo = PointRepository(db) { now }
         vm = LabelSheetViewModel(repo, LatestPublisher(Wearable.getDataClient(context))) { now }
@@ -133,6 +134,63 @@ class LabelSheetViewModelTest {
         assertNull(created.tagId)
         assertEquals(Source.MANUAL, created.source)
         assertEquals(4, repo.points.first().size)
+    }
+
+    private val step = 5 * 60_000L
+    private val minuteNow = 60 * 60_000L
+
+    private fun minuteVm(nowAt: Long = minuteNow) =
+        LabelSheetViewModel(repo, LatestPublisher(Wearable.getDataClient(context))) { nowAt }
+
+    private suspend fun markAt(vararg ats: Pair<String, Long>) {
+        ats.forEach { (id, at) -> repo.mark(Source.PHONE, at, id) }
+    }
+
+    @Test fun `nudgeStart moves point by five minutes`() = runTest {
+        markAt("a" to 10 * 60_000L, "b" to 20 * 60_000L, "c" to 30 * 60_000L)
+        minuteVm().nudgeStart("b", step)
+        val moved = repo.points.first { p -> p.first { it.id == "b" }.at == 25 * 60_000L }
+        assertEquals(25 * 60_000L, moved.first { it.id == "b" }.at)
+    }
+
+    @Test fun `nudge clamps at previous neighbour`() = runTest {
+        markAt("a" to 18 * 60_000L, "b" to 20 * 60_000L, "c" to 30 * 60_000L)
+        minuteVm().nudgeStart("b", -step)
+        val moved = repo.points.first { p -> p.first { it.id == "b" }.at == 18 * 60_000L }
+        assertEquals(18 * 60_000L, moved.first { it.id == "b" }.at)
+    }
+
+    @Test fun `nudge clamps at next neighbour`() = runTest {
+        markAt("a" to 10 * 60_000L, "b" to 25 * 60_000L, "c" to 27 * 60_000L)
+        minuteVm().nudgeEnd("b", step)
+        val moved = repo.points.first { p -> p.first { it.id == "b" }.at == 27 * 60_000L }
+        assertEquals(27 * 60_000L, moved.first { it.id == "b" }.at)
+    }
+
+    @Test fun `nudge of last point clamps at now`() = runTest {
+        markAt("a" to 10 * 60_000L, "b" to 56 * 60_000L)
+        minuteVm().nudgeStart("b", step)
+        val moved = repo.points.first { p -> p.first { it.id == "b" }.at == minuteNow }
+        assertEquals(minuteNow, moved.first { it.id == "b" }.at)
+    }
+
+    @Test fun `nudge at bound is a no-op`() = runTest {
+        markAt("a" to 20 * 60_000L, "b" to 20 * 60_000L, "c" to 30 * 60_000L)
+        val vm = minuteVm()
+        vm.nudgeStart("b", -step)
+        vm.nudgeStart("b", -step)
+        val points = repo.points.first()
+        assertEquals(20 * 60_000L, points.first { it.id == "b" }.at)
+        assertEquals(3, points.size)
+    }
+
+    @Test fun `two rapid nudges compose`() = runTest {
+        markAt("a" to 10 * 60_000L, "b" to 20 * 60_000L, "c" to 40 * 60_000L)
+        val vm = minuteVm()
+        vm.nudgeStart("b", step)
+        vm.nudgeStart("b", step)
+        val moved = repo.points.first { p -> p.first { it.id == "b" }.at == 30 * 60_000L }
+        assertEquals(30 * 60_000L, moved.first { it.id == "b" }.at)
     }
 
     @Test fun `endBounds is null for current block`() = runTest {
