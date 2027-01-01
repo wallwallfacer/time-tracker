@@ -44,6 +44,7 @@ import dev.timetracker.phone.ui.RailWeekGrid
 import dev.timetracker.phone.ui.WeekGridArgs
 import dev.timetracker.phone.ui.appLocale
 import dev.timetracker.phone.ui.dateFormat
+import dev.timetracker.phone.ui.formatShortDateTime
 import dev.timetracker.phone.ui.tabular
 import dev.timetracker.phone.ui.tagTones
 import java.time.LocalDate
@@ -70,7 +71,7 @@ internal fun DialRing(args: DayHeaderArgs) {
     val dayStart = state.day.atStartOfDay(args.zone).toInstant().toEpochMilli()
     val dayLen = (state.day.plusDays(1).atStartOfDay(args.zone).toInstant().toEpochMilli() - dayStart).toFloat()
     val colors = state.rows.map { r -> r.tag?.let { tagTones(it.color).rail } ?: scheme.outline }
-    val live = state.rows.lastOrNull { it.block.block.isCurrent }
+    val live = state.rows.lastOrNull { it.block.isLiveInDay }
     val isToday = state.day == LocalDate.now(args.zone)
     // One-second ticker; the first value is the real clock so a frozen test clock still draws the hand.
     val now by produceState(System.currentTimeMillis()) {
@@ -109,13 +110,18 @@ internal fun DialRing(args: DayHeaderArgs) {
         }
         if (live != null) {
             val b = live.block
+            val sinceArg = if (b.startedBeforeDay) {
+                formatShortDateTime(b.block.start.at, args.zone, appLocale())
+            } else {
+                formatTime(b.block.start.at, args.zone)
+            }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     formatElapsed(b.block.durationMs, appLocale()),
                     style = MaterialTheme.typography.headlineMedium.tabular.copy(fontSize = 24.sp, lineHeight = 28.sp), color = ink, textAlign = TextAlign.Center,
                 )
                 Text(
-                    stringResource(R.string.since_time, formatTime(b.block.start.at, args.zone)),
+                    stringResource(R.string.since_time, sinceArg),
                     style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
                 )
             }

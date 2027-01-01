@@ -61,5 +61,11 @@
     <string name="section_side_button">サイドボタン</string>
     <string name="show_mark_icon">「マーク」アイコンを表示</string>
     <string name="since_time">%1$s から</string>
+    <string name="cross_day_from">↑ %1$s から · 合計 %2$s</string>
+    <string name="cross_day_from_live">↑ %1$s から · 今日 %2$s</string>
+    <string name="cross_day_until">→ %1$s まで · 合計 %2$s</string>
+    <string name="cross_day_ongoing">→ 進行中 · 合計 %1$s</string>
+    <string name="cross_day_span">↕ %1$s – %2$s · 合計 %3$s</string>
+    <string name="cross_day_span_ongoing">↕ %1$s から · 進行中 · 合計 %2$s</string>
     <string name="mark_icon_help">ポイントを記録してすぐ閉じる、2 つ目のホーム画面アイコンです。サイドボタンのダブルプレスに割り当ててください。オフにすると、サイドボタンのアプリ一覧からも消えます。</string>
 </resources>

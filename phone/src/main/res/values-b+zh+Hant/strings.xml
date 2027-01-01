@@ -61,5 +61,11 @@
     <string name="section_side_button">側邊按鈕</string>
     <string name="show_mark_icon">顯示「打點」圖示</string>
     <string name="since_time">%1$s 起</string>
+    <string name="cross_day_from">↑ 承自 %1$s · 共 %2$s</string>
+    <string name="cross_day_from_live">↑ 承自 %1$s · 今日 %2$s</string>
+    <string name="cross_day_until">→ 延續至 %1$s · 共 %2$s</string>
+    <string name="cross_day_ongoing">→ 延續至今 · 共 %1$s</string>
+    <string name="cross_day_span">↕ %1$s – %2$s · 共 %3$s</string>
+    <string name="cross_day_span_ongoing">↕ 承自 %1$s · 延續至今 · 共 %2$s</string>
     <string name="mark_icon_help">第二個主畫面圖示，輕觸即記錄一個時間點並關閉。可將側邊按鈕的按兩下綁定到它。關閉後它也會從側邊按鈕的應用程式清單中消失。</string>
 </resources>

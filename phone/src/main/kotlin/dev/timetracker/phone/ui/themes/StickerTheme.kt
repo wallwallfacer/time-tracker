@@ -67,6 +67,7 @@ import dev.timetracker.core.formatElapsed
 import dev.timetracker.core.formatTime
 import dev.timetracker.phone.R
 import dev.timetracker.phone.ui.appLocale
+import dev.timetracker.phone.ui.crossDaySubtitle
 import dev.timetracker.phone.ui.AppTheme
 import dev.timetracker.phone.ui.Focus
 import dev.timetracker.phone.ui.Radii
@@ -212,18 +213,18 @@ private fun shadowColor() = if (MaterialTheme.colorScheme.surface.luminance() < 
 private fun StickerRow(args: TimelineRowArgs) {
     val visible = args.row.block
     val block = visible.block
-    val ms = block.durationMs
-    val current = block.isCurrent
+    val visibleMs = visible.visibleDurationMs
+    val isLive = visible.isLiveInDay
     val labeled = args.row.tag != null
     val tones = args.row.tag?.let { tagTones(it.color) }
     val shadow = shadowColor()
     val tilt = if ((block.start.at / 60_000L) % 2 == 0L) -0.6f else 0.5f
-    val compressed = railSize(ms, current).compressed
+    val compressed = railSize(visibleMs, isLive).compressed
     val interaction = remember { MutableInteractionSource() }
 
-    val fill = if (current || tones == null) Sticker.Cream else tones.container
+    val fill = if (isLive || tones == null) Sticker.Cream else tones.container
     val ink = when {
-        current -> Sticker.Ink
+        isLive -> Sticker.Ink
         tones != null -> tones.onContainer
         else -> Sticker.Muted
     }
@@ -231,15 +232,15 @@ private fun StickerRow(args: TimelineRowArgs) {
         .graphicsLayer { rotationZ = tilt }
         .drawBehind {
             // Hard offset shadow: a solid rounded rect, no blur. Unlabeled blocks have none.
-            if (labeled || current) {
-                drawRoundRect(if (current) Sticker.Pink else shadow, Offset(3.dp.toPx(), 3.dp.toPx()), size, CornerRadius(18.dp.toPx()))
+            if (labeled || isLive) {
+                drawRoundRect(if (isLive) Sticker.Pink else shadow, Offset(3.dp.toPx(), 3.dp.toPx()), size, CornerRadius(18.dp.toPx()))
             }
         }
         .clip(CardShape)
         .background(fill)
         .let {
             when {
-                current -> it.border(4.dp, Sticker.Pink, CardShape)
+                isLive -> it.border(4.dp, Sticker.Pink, CardShape)
                 labeled -> it.border(4.dp, Sticker.Cream, CardShape)
                 else -> it.drawBehind {
                     val w = 3.dp.toPx()
@@ -263,14 +264,15 @@ private fun StickerRow(args: TimelineRowArgs) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            formatTime(block.start.at, args.zone), Modifier.width(42.dp),
+            formatTime(visible.visibleStart, args.zone), Modifier.width(42.dp),
             style = MaterialTheme.typography.labelMedium.tabular.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End,
+            color = if (visible.startedBeforeDay) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
         )
         Column(Modifier.weight(1f).then(card), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (current) {
-                    LiveLabel(formatElapsed(ms, appLocale()), Modifier.weight(1f))
+                if (isLive) {
+                    LiveLabel(formatElapsed(block.durationMs, appLocale()), Modifier.weight(1f))
                 } else {
                     Text(
                         args.row.tag?.name ?: stringResource(R.string.unlabeled),
@@ -279,10 +281,20 @@ private fun StickerRow(args: TimelineRowArgs) {
                         fontStyle = if (labeled) FontStyle.Normal else FontStyle.Italic,
                         color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                    Text(formatDuration(ms, appLocale()), style = sofia(20, 800, 24).tabular, color = ink)
+                    Text(formatDuration(visibleMs, appLocale()), style = sofia(20, 800, 24).tabular, color = ink)
                 }
             }
-            if (compressed) Text(stringResource(R.string.compressed), style = MaterialTheme.typography.bodySmall, color = ink)
+            crossDaySubtitle(visible, args.zone)?.let {
+                Text(
+                    it,
+                    Modifier.padding(top = 2.dp),
+                    style = MaterialTheme.typography.bodySmall.tabular,
+                    color = ink.copy(alpha = 0.8f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!isLive && compressed) Text(stringResource(R.string.compressed), style = MaterialTheme.typography.bodySmall, color = ink)
         }
     }
 }

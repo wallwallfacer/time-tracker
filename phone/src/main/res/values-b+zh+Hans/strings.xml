@@ -61,5 +61,11 @@
     <string name="section_side_button">侧边按钮</string>
     <string name="show_mark_icon">显示“打点”图标</string>
     <string name="since_time">%1$s 起</string>
+    <string name="cross_day_from">↑ 承自 %1$s · 共 %2$s</string>
+    <string name="cross_day_from_live">↑ 承自 %1$s · 今日 %2$s</string>
+    <string name="cross_day_until">→ 延续至 %1$s · 共 %2$s</string>
+    <string name="cross_day_ongoing">→ 延续至今 · 共 %1$s</string>
+    <string name="cross_day_span">↕ %1$s – %2$s · 共 %3$s</string>
+    <string name="cross_day_span_ongoing">↕ 承自 %1$s · 延续至今 · 共 %2$s</string>
     <string name="mark_icon_help">第二个主屏幕图标，点按即记录一个时间点并关闭。可将侧边按钮的双击绑定到它。关闭后它也会从侧边按钮的应用列表中消失。</string>
 </resources>

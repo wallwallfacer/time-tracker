@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.timetracker.core.Block
@@ -59,6 +60,7 @@ import dev.timetracker.core.formatDuration
 import dev.timetracker.core.formatTime
 import dev.timetracker.core.orderTagsFor
 import dev.timetracker.phone.R
+import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.launch
 
@@ -148,15 +150,22 @@ fun LabelSheetContent(
 ) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
+    val locale = appLocale()
+    val startDate = Instant.ofEpochMilli(block.start.at).atZone(zone).toLocalDate()
+    val endDate = Instant.ofEpochMilli(block.endAt).atZone(zone).toLocalDate()
+    val spansDays = startDate != endDate
+    val startDateLabel = if (spansDays) formatShortDate(block.start.at, zone, locale) else null
+    val endDateLabel = if (spansDays) formatShortDate(block.endAt, zone, locale) else null
+    val tileHeight = if (spansDays) 78.dp else 68.dp
     Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
         Text(stringResource(R.string.label_block).uppercase(), style = type.labelSmall, color = scheme.onSurfaceVariant)
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BoundaryColumn(formatTime(block.start.at, zone), onEditStart, onNudgeStart, Modifier.weight(1f))
-            Box(Modifier.height(68.dp), contentAlignment = Alignment.Center) {
+            BoundaryColumn(formatTime(block.start.at, zone), startDateLabel, tileHeight, onEditStart, onNudgeStart, Modifier.weight(1f))
+            Box(Modifier.height(tileHeight), contentAlignment = Alignment.Center) {
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = scheme.onSurfaceVariant)
             }
-            if (block.end == null) BoundaryColumn(stringResource(R.string.now), onClick = null, onNudge = null, Modifier.weight(1f))
-            else BoundaryColumn(formatTime(block.endAt, zone), onEditEnd, onNudgeEnd, Modifier.weight(1f))
+            if (block.end == null) BoundaryColumn(stringResource(R.string.now), endDateLabel, tileHeight, onClick = null, onNudge = null, Modifier.weight(1f))
+            else BoundaryColumn(formatTime(block.endAt, zone), endDateLabel, tileHeight, onEditEnd, onNudgeEnd, Modifier.weight(1f))
         }
         if (outOfRange) {
             Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -226,9 +235,16 @@ private const val StepMs = 5 * 60_000L
 
 /** One boundary: its time tile and, when editable, a pair of ±5m stepping buttons underneath. */
 @Composable
-private fun BoundaryColumn(text: String, onClick: (() -> Unit)?, onNudge: ((Long) -> Unit)?, modifier: Modifier = Modifier) {
+private fun BoundaryColumn(
+    text: String,
+    dateLabel: String?,
+    tileHeight: Dp,
+    onClick: (() -> Unit)?,
+    onNudge: ((Long) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier) {
-        TimeTile(text, onClick)
+        TimeTile(text, dateLabel, tileHeight, onClick)
         if (onNudge != null) {
             val label = formatDuration(StepMs, appLocale())
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,14 +269,19 @@ private fun StepperButton(label: String, modifier: Modifier = Modifier, onClick:
 
 /** A large tonal boundary-time button; [onClick] null shows a fixed value ("now"). */
 @Composable
-private fun TimeTile(text: String, onClick: (() -> Unit)?) {
+private fun TimeTile(text: String, dateLabel: String?, height: Dp, onClick: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
     Box(
-        Modifier.fillMaxWidth().height(68.dp).clip(RoundedCornerShape(22.dp)).background(scheme.secondaryContainer)
+        Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(22.dp)).background(scheme.secondaryContainer)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.headlineMedium.tabular, color = scheme.onSecondaryContainer)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (dateLabel != null) {
+                Text(dateLabel, style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1)
+            }
+            Text(text, style = MaterialTheme.typography.headlineMedium.tabular, color = scheme.onSecondaryContainer)
+        }
     }
 }
 

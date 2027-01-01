@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -57,6 +58,7 @@ import dev.timetracker.core.formatElapsed
 import dev.timetracker.core.formatTime
 import dev.timetracker.phone.R
 import dev.timetracker.phone.ui.appLocale
+import dev.timetracker.phone.ui.crossDaySubtitle
 import dev.timetracker.phone.ui.AppTheme
 import dev.timetracker.phone.ui.RailWeekGrid
 import dev.timetracker.phone.ui.Radii
@@ -188,12 +190,13 @@ private fun doseTones(color: Int, @Suppress("UNUSED_PARAMETER") scheme: ColorSch
 @Composable
 private fun DoseRow(args: TimelineRowArgs) {
     val row = args.row
-    val block = row.block.block
-    val ms = block.durationMs
-    val current = block.isCurrent
+    val visible = row.block
+    val block = visible.block
+    val visibleMs = visible.visibleDurationMs
+    val isLive = visible.isLiveInDay
     val tones = row.tag?.let { tagTones(it.color) }
     val scheme = MaterialTheme.colorScheme
-    val pulse = if (current) {
+    val pulse = if (isLive) {
         val a by rememberInfiniteTransition(label = "dose-live").animateFloat(1f, 0.75f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "alpha")
         a
     } else 1f
@@ -206,14 +209,32 @@ private fun DoseRow(args: TimelineRowArgs) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            formatTime(block.start.at, args.zone),
+            formatTime(visible.visibleStart, args.zone),
             Modifier.width(42.dp),
-            style = MonoStyle(13).copy(color = scheme.onSurfaceVariant),
+            style = MonoStyle(13).copy(color = if (visible.startedBeforeDay) scheme.onSurfaceVariant.copy(alpha = 0.6f) else scheme.onSurfaceVariant),
             textAlign = TextAlign.End,
         )
         val base = Modifier.weight(1f).heightIn(min = 52.dp).alpha(pulse).clip(Dose.cardShape)
+        val barColor = tones?.rail ?: scheme.primary
+        val barBrush = if (visible.startedBeforeDay || visible.continuesAfterDay) {
+            val stops = buildList {
+                if (visible.startedBeforeDay) {
+                    add(0f to Color.Transparent)
+                    add(0.25f to barColor)
+                } else {
+                    add(0f to barColor)
+                }
+                if (visible.continuesAfterDay) {
+                    add(0.75f to barColor)
+                    add(1f to Color.Transparent)
+                } else {
+                    add(1f to barColor)
+                }
+            }.toTypedArray()
+            Brush.verticalGradient(colorStops = stops)
+        } else null
         val body = when {
-            tones == null && !current -> base.drawBehind {
+            tones == null && !isLive -> base.drawBehind {
                 val inset = 0.75.dp.toPx()
                 drawRoundRect(
                     scheme.outline,
@@ -222,10 +243,14 @@ private fun DoseRow(args: TimelineRowArgs) {
                 )
             }
             else -> base.background(scheme.surfaceContainerLowest)
-                .border(if (current) 2.dp else 1.dp, if (current) scheme.primary else scheme.outline, Dose.cardShape)
-                .drawBehind { drawRect(tones?.rail ?: scheme.primary, size = Size(5.dp.toPx(), size.height)) }
+                .border(if (isLive) 2.dp else 1.dp, if (isLive) scheme.primary else scheme.outline, Dose.cardShape)
+                .drawBehind {
+                    val barSize = Size(5.dp.toPx(), size.height)
+                    if (barBrush != null) drawRect(barBrush, size = barSize)
+                    else drawRect(barColor, size = barSize)
+                }
         }
-        Column(body.padding(start = if (tones == null && !current) 14.dp else 19.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.Center) {
+        Column(body.padding(start = if (tones == null && !isLive) 14.dp else 19.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     row.tag?.name ?: stringResource(R.string.unlabeled),
@@ -236,10 +261,19 @@ private fun DoseRow(args: TimelineRowArgs) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!current) Text(formatDuration(ms, appLocale()), style = MonoStyle(13).copy(color = scheme.onSurfaceVariant))
+                if (!isLive) Text(formatDuration(visibleMs, appLocale()), style = MonoStyle(13).copy(color = scheme.onSurfaceVariant))
             }
-            if (current) {
-                Text(stringResource(R.string.in_progress, formatElapsed(ms, appLocale())), style = MonoStyle(12).copy(color = scheme.primary))
+            if (isLive) {
+                Text(stringResource(R.string.in_progress, formatElapsed(block.durationMs, appLocale())), style = MonoStyle(12).copy(color = scheme.primary))
+            }
+            crossDaySubtitle(visible, args.zone)?.let {
+                Text(
+                    it,
+                    Modifier.padding(top = 2.dp),
+                    style = MonoStyle(11).copy(color = scheme.onSurfaceVariant),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

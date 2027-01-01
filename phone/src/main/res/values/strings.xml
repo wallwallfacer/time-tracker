@@ -63,5 +63,11 @@
     <string name="section_side_button">Side button</string>
     <string name="show_mark_icon">Show Mark icon</string>
     <string name="since_time">since %1$s</string>
+    <string name="cross_day_from">↑ From %1$s · %2$s total</string>
+    <string name="cross_day_from_live">↑ From %1$s · %2$s today</string>
+    <string name="cross_day_until">→ Until %1$s · %2$s total</string>
+    <string name="cross_day_ongoing">→ Ongoing · %1$s total</string>
+    <string name="cross_day_span">↕ %1$s – %2$s · %3$s total</string>
+    <string name="cross_day_span_ongoing">↕ From %1$s · ongoing · %2$s total</string>
     <string name="mark_icon_help">A second home-screen icon that records a point and closes. Bind the side button\'s double press to it. Turning it off also removes it from the side-button picker.</string>
 </resources>

@@ -62,6 +62,7 @@ import dev.timetracker.core.formatElapsed
 import dev.timetracker.core.formatTime
 import dev.timetracker.phone.R
 import dev.timetracker.phone.ui.appLocale
+import dev.timetracker.phone.ui.crossDaySubtitle
 import dev.timetracker.phone.ui.AppTheme
 import dev.timetracker.phone.ui.Radii
 import dev.timetracker.phone.ui.RailWeekGrid
@@ -177,12 +178,12 @@ private val CardShape = RoundedCornerShape(16.dp)
 private fun DuskRow(args: TimelineRowArgs) {
     val visible = args.row.block
     val block = visible.block
-    val ms = block.durationMs
-    val current = block.isCurrent
+    val visibleMs = visible.visibleDurationMs
+    val isLive = visible.isLiveInDay
     val tones = args.row.tag?.let { tagTones(it.color) }
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
-    val rail = if (current) Dusk.Apricot else tones?.rail
+    val rail = if (isLive) Dusk.Apricot else tones?.rail
     val ink = if (tones == null) scheme.onSurfaceVariant else scheme.onSurface
     Row(
         Modifier
@@ -194,10 +195,10 @@ private fun DuskRow(args: TimelineRowArgs) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            formatTime(block.start.at, args.zone),
+            formatTime(visible.visibleStart, args.zone),
             Modifier.width(42.dp).padding(top = 14.dp),
             style = MaterialTheme.typography.labelMedium.tabular,
-            color = scheme.onSurfaceVariant,
+            color = if (visible.startedBeforeDay) scheme.onSurfaceVariant.copy(alpha = 0.6f) else scheme.onSurfaceVariant,
             textAlign = TextAlign.End,
         )
         val base = Modifier.weight(1f).fillMaxHeight()
@@ -208,14 +209,44 @@ private fun DuskRow(args: TimelineRowArgs) {
         }
         Box(
             card
-                .then(if (current) Modifier.border(1.5.dp, Dusk.Apricot, CardShape) else Modifier)
+                .then(if (isLive) Modifier.border(1.5.dp, Dusk.Apricot, CardShape) else Modifier)
                 .indication(interaction, ripple())
                 .drawBehind {
                     if (tones != null) {
                         drawLine(Dusk.Glint, Offset(8.dp.toPx(), 0.5.dp.toPx()), Offset(size.width - 8.dp.toPx(), 0.5.dp.toPx()), 1.dp.toPx())
                     }
                     if (rail != null) {
-                        drawRoundRect(rail, Offset(8.dp.toPx(), 12.dp.toPx()), Size(3.dp.toPx(), size.height - 24.dp.toPx()), CornerRadius(1.5.dp.toPx()))
+                        val railTop = if (visible.startedBeforeDay) 0f else 12.dp.toPx()
+                        val railBottom = if (visible.continuesAfterDay) size.height else size.height - 12.dp.toPx()
+                        if (railBottom > railTop) {
+                            val railSize = Size(3.dp.toPx(), railBottom - railTop)
+                            val railOffset = Offset(8.dp.toPx(), railTop)
+                            val railRadius = CornerRadius(1.5.dp.toPx())
+                            if (visible.startedBeforeDay || visible.continuesAfterDay) {
+                                val stops = buildList {
+                                    if (visible.startedBeforeDay) {
+                                        add(0f to Color.Transparent)
+                                        add(0.25f to rail)
+                                    } else {
+                                        add(0f to rail)
+                                    }
+                                    if (visible.continuesAfterDay) {
+                                        add(0.75f to rail)
+                                        add(1f to Color.Transparent)
+                                    } else {
+                                        add(1f to rail)
+                                    }
+                                }.toTypedArray()
+                                drawRoundRect(
+                                    Brush.verticalGradient(colorStops = stops, startY = railTop, endY = railBottom),
+                                    railOffset,
+                                    railSize,
+                                    railRadius,
+                                )
+                            } else {
+                                drawRoundRect(rail, railOffset, railSize, railRadius)
+                            }
+                        }
                     }
                 },
         ) {
@@ -230,9 +261,19 @@ private fun DuskRow(args: TimelineRowArgs) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (!current) Text(formatDuration(ms, appLocale()), style = MaterialTheme.typography.bodyMedium.tabular, color = ink.copy(alpha = 0.8f))
+                    if (!isLive) Text(formatDuration(visibleMs, appLocale()), style = MaterialTheme.typography.bodyMedium.tabular, color = ink.copy(alpha = 0.8f))
                 }
-                if (current) LiveLine(formatElapsed(ms, appLocale()))
+                if (isLive) LiveLine(formatElapsed(block.durationMs, appLocale()))
+                crossDaySubtitle(visible, args.zone)?.let {
+                    Text(
+                        it,
+                        Modifier.padding(top = 2.dp),
+                        style = MaterialTheme.typography.bodySmall.tabular,
+                        color = ink.copy(alpha = 0.72f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

@@ -61,5 +61,11 @@
     <string name="section_side_button">Butang sisi</string>
     <string name="show_mark_icon">Tunjukkan ikon Tanda</string>
     <string name="since_time">sejak %1$s</string>
+    <string name="cross_day_from">↑ Dari %1$s · jumlah %2$s</string>
+    <string name="cross_day_from_live">↑ Dari %1$s · %2$s hari ini</string>
+    <string name="cross_day_until">→ Hingga %1$s · jumlah %2$s</string>
+    <string name="cross_day_ongoing">→ Berterusan · jumlah %1$s</string>
+    <string name="cross_day_span">↕ %1$s – %2$s · jumlah %3$s</string>
+    <string name="cross_day_span_ongoing">↕ Dari %1$s · berterusan · jumlah %2$s</string>
     <string name="mark_icon_help">Ikon skrin utama kedua yang merekod satu titik lalu ditutup. Tetapkan tekan dua kali butang sisi kepadanya. Mematikannya turut membuangnya daripada senarai pilihan butang sisi.</string>
 </resources>

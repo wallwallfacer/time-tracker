@@ -82,9 +82,9 @@ private val CardShape = RoundedCornerShape(18.dp)
 fun TimelineRowItem(row: TimelineRow, zone: ZoneId, onClick: () -> Unit, onLongClick: () -> Unit) {
     val visible = row.block
     val block = visible.block
-    val ms = block.durationMs
-    val current = block.isCurrent
-    val size = railSize(ms, current)
+    val visibleMs = visible.visibleDurationMs
+    val isLive = visible.isLiveInDay
+    val size = railSize(visibleMs, isLive)
     val tones = row.tag?.let { tagTones(it.color) }
     val scheme = MaterialTheme.colorScheme
     // The whole row takes the tap; only the card shows the ripple.
@@ -99,13 +99,20 @@ fun TimelineRowItem(row: TimelineRow, zone: ZoneId, onClick: () -> Unit, onLongC
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            formatTime(block.start.at, zone),
+            formatTime(visible.visibleStart, zone),
             Modifier.width(44.dp).padding(top = 11.dp),
             style = MaterialTheme.typography.labelMedium.tabular,
-            color = scheme.onSurfaceVariant,
+            color = if (visible.startedBeforeDay) scheme.onSurfaceVariant.copy(alpha = 0.6f) else scheme.onSurfaceVariant,
             textAlign = TextAlign.End,
         )
-        Rail(tones?.rail, size.compressed, current, Modifier.width(22.dp).fillMaxHeight())
+        Rail(
+            tones?.rail,
+            size.compressed,
+            isLive,
+            visible.startedBeforeDay,
+            visible.continuesAfterDay,
+            Modifier.width(22.dp).fillMaxHeight(),
+        )
         val card = Modifier
             .weight(1f)
             .fillMaxHeight()
@@ -115,9 +122,9 @@ fun TimelineRowItem(row: TimelineRow, zone: ZoneId, onClick: () -> Unit, onLongC
         Column(
             when {
                 tones == null -> card
-                    .background(if (current) scheme.primary.copy(alpha = 0.07f) else Color.Transparent)
-                    .dashedBorder(if (current) scheme.primary else scheme.outline)
-                current -> card.background(tones.container).border(1.5.dp, scheme.primary, CardShape)
+                    .background(if (isLive) scheme.primary.copy(alpha = 0.07f) else Color.Transparent)
+                    .dashedBorder(if (isLive) scheme.primary else scheme.outline)
+                isLive -> card.background(tones.container).border(1.5.dp, scheme.primary, CardShape)
                 else -> card.background(tones.container)
             }.padding(start = 16.dp, end = 14.dp, top = 11.dp, bottom = 10.dp),
         ) {
@@ -132,16 +139,27 @@ fun TimelineRowItem(row: TimelineRow, zone: ZoneId, onClick: () -> Unit, onLongC
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!current) {
-                    Text(formatDuration(ms, appLocale()), style = MaterialTheme.typography.bodyMedium.tabular, color = ink.copy(alpha = 0.9f))
+                if (!isLive) {
+                    Text(formatDuration(visibleMs, appLocale()), style = MaterialTheme.typography.bodyMedium.tabular, color = ink.copy(alpha = 0.9f))
                 }
             }
-            if (current) {
-                LiveLine(formatElapsed(ms, appLocale()))
-            } else if (size.compressed) {
+            if (isLive) {
+                LiveLine(formatElapsed(block.durationMs, appLocale()))
+            }
+            crossDaySubtitle(visible, zone)?.let {
+                Text(
+                    it,
+                    Modifier.padding(top = 2.dp),
+                    style = MaterialTheme.typography.bodySmall.tabular,
+                    color = ink.copy(alpha = 0.78f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (!isLive && size.compressed) {
                 Spacer(Modifier.weight(1f))
                 Text(stringResource(R.string.compressed), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.78f))
-            } else if (tones == null && size.height >= 96.dp) {
+            } else if (!isLive && tones == null && size.height >= 96.dp) {
                 Spacer(Modifier.weight(1f))
                 TapToLabel()
             }
@@ -191,7 +209,14 @@ private fun Modifier.dashedBorder(color: Color): Modifier = drawBehind {
  * past the row so it meets the next row's dot, which is drawn later and covers the join.
  */
 @Composable
-private fun Rail(tag: Color?, compressed: Boolean, current: Boolean, modifier: Modifier) {
+private fun Rail(
+    tag: Color?,
+    compressed: Boolean,
+    current: Boolean,
+    startedBeforeDay: Boolean,
+    continuesAfterDay: Boolean,
+    modifier: Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val pulse = if (current) {
         val t = rememberInfiniteTransition(label = "live")
@@ -203,8 +228,12 @@ private fun Rail(tag: Color?, compressed: Boolean, current: Boolean, modifier: M
         modifier.drawBehind {
             val cx = size.width / 2
             val w = 10.dp.toPx()
-            val top = 30.dp.toPx()
-            val bottom = if (current) size.height - 14.dp.toPx() else size.height + 12.dp.toPx()
+            val top = if (startedBeforeDay) 0f else 30.dp.toPx()
+            val bottom = when {
+                current -> size.height - 14.dp.toPx()
+                continuesAfterDay -> size.height
+                else -> size.height + 12.dp.toPx()
+            }
             val radius = CornerRadius(w / 2)
             fun seg(from: Float, to: Float, color: Color) = drawRoundRect(color, Offset(cx - w / 2, from), Size(w, to - from), radius)
 
@@ -218,6 +247,25 @@ private fun Rail(tag: Color?, compressed: Boolean, current: Boolean, modifier: M
                 }
                 else -> seg(top, bottom, tag)
             }
+            if (bottom > top) {
+                val fadeW = w + 2.dp.toPx()
+                val fadeLeft = cx - fadeW / 2
+                val fadeH = minOf(18.dp.toPx(), (bottom - top) * 0.45f)
+                if (startedBeforeDay && fadeH > 0f) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(scheme.surface, Color.Transparent), 0f, fadeH),
+                        Offset(fadeLeft, 0f),
+                        Size(fadeW, fadeH),
+                    )
+                }
+                if (continuesAfterDay && fadeH > 0f) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(Color.Transparent, scheme.surface), bottom - fadeH, bottom),
+                        Offset(fadeLeft, bottom - fadeH),
+                        Size(fadeW, fadeH),
+                    )
+                }
+            }
             pulse?.let { (grow, ping) ->
                 val tipTop = bottom - (bottom - top) * 0.7f * grow
                 drawRoundRect(
@@ -227,10 +275,12 @@ private fun Rail(tag: Color?, compressed: Boolean, current: Boolean, modifier: M
                 drawCircle(scheme.primary.copy(alpha = 0.5f * (1 - ping)), 8.dp.toPx() + 12.dp.toPx() * ping, Offset(cx, bottom))
                 drawCircle(scheme.primary, 8.dp.toPx(), Offset(cx, bottom))
             }
-            // The point: an ink dot with a surface ring, drawn last so it sits on top of the previous segment.
-            val dot = Offset(cx, 21.dp.toPx())
-            drawCircle(scheme.surface, 10.dp.toPx(), dot)
-            drawCircle(scheme.onSurface, 7.dp.toPx(), dot)
+            if (!startedBeforeDay) {
+                // The point: an ink dot with a surface ring, drawn last so it sits on top of the previous segment.
+                val dot = Offset(cx, 21.dp.toPx())
+                drawCircle(scheme.surface, 10.dp.toPx(), dot)
+                drawCircle(scheme.onSurface, 7.dp.toPx(), dot)
+            }
         },
     )
 }

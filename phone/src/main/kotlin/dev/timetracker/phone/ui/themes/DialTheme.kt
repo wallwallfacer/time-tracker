@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
@@ -44,6 +45,7 @@ import dev.timetracker.core.formatElapsed
 import dev.timetracker.core.formatTime
 import dev.timetracker.phone.R
 import dev.timetracker.phone.ui.appLocale
+import dev.timetracker.phone.ui.crossDaySubtitle
 import dev.timetracker.phone.ui.AppTheme
 import dev.timetracker.phone.ui.Radii
 import dev.timetracker.phone.ui.TagTones
@@ -164,11 +166,37 @@ private fun DialRow(args: TimelineRowArgs) {
     val scheme = MaterialTheme.colorScheme
     val visible = args.row.block
     val block = visible.block
-    val ms = block.durationMs
-    val live = block.isCurrent
+    val visibleMs = visible.visibleDurationMs
+    val isLive = visible.isLiveInDay
     val tones = args.row.tag?.let { tagTones(it.color) }
     val ink = if (tones == null) scheme.onSurfaceVariant else scheme.onSurface
     val hairline = scheme.outlineVariant
+    val swatchColor = tones?.rail ?: scheme.outline
+    val swatchShape = if (visible.crossesDay) {
+        RoundedCornerShape(
+            topStart = if (visible.startedBeforeDay) 0.dp else 3.dp,
+            topEnd = if (visible.startedBeforeDay) 0.dp else 3.dp,
+            bottomStart = if (visible.continuesAfterDay) 0.dp else 3.dp,
+            bottomEnd = if (visible.continuesAfterDay) 0.dp else 3.dp,
+        )
+    } else Swatch
+    val swatchBrush = if (visible.crossesDay) {
+        val stops = buildList {
+            if (visible.startedBeforeDay) {
+                add(0f to Color.Transparent)
+                add(0.35f to swatchColor)
+            } else {
+                add(0f to swatchColor)
+            }
+            if (visible.continuesAfterDay) {
+                add(0.65f to swatchColor)
+                add(1f to Color.Transparent)
+            } else {
+                add(1f to swatchColor)
+            }
+        }.toTypedArray()
+        Brush.verticalGradient(colorStops = stops)
+    } else null
     Row(
         Modifier
             .fillMaxWidth()
@@ -179,22 +207,36 @@ private fun DialRow(args: TimelineRowArgs) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            formatTime(block.start.at, args.zone), Modifier.width(42.dp),
-            style = MaterialTheme.typography.bodyMedium.tabular, color = scheme.onSurfaceVariant,
+            formatTime(visible.visibleStart, args.zone), Modifier.width(42.dp),
+            style = MaterialTheme.typography.bodyMedium.tabular,
+            color = if (visible.startedBeforeDay) scheme.onSurfaceVariant.copy(alpha = 0.6f) else scheme.onSurfaceVariant,
         )
-        Box(Modifier.padding(end = 6.dp).size(8.dp, 18.dp).clip(Swatch).background(tones?.rail ?: scheme.outline))
+        Box(
+            Modifier.padding(end = 6.dp).size(8.dp, 18.dp).clip(swatchShape).then(
+                if (swatchBrush != null) Modifier.background(swatchBrush) else Modifier.background(swatchColor),
+            ),
+        )
         Column(Modifier.weight(1f).padding(start = 2.dp)) {
             Text(
                 args.row.tag?.name ?: stringResource(R.string.unlabeled),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = if (live) FontWeight.Bold else null,
+                fontWeight = if (isLive) FontWeight.Bold else null,
                 color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (live) {
-                Text(stringResource(R.string.in_progress, formatElapsed(ms, appLocale())), style = MaterialTheme.typography.labelMedium.tabular, color = scheme.primary)
+            if (isLive) {
+                Text(stringResource(R.string.in_progress, formatElapsed(block.durationMs, appLocale())), style = MaterialTheme.typography.labelMedium.tabular, color = scheme.primary)
+            }
+            crossDaySubtitle(visible, args.zone)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall.tabular,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        if (!live) Text(formatDuration(ms, appLocale()), style = MaterialTheme.typography.bodyMedium.tabular, color = ink, textAlign = TextAlign.End)
+        if (!isLive) Text(formatDuration(visibleMs, appLocale()), style = MaterialTheme.typography.bodyMedium.tabular, color = ink, textAlign = TextAlign.End)
     }
 }
 
