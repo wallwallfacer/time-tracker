@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.timetracker.core.Block
 import dev.timetracker.core.ClippedBlock
+import dev.timetracker.core.LabelBreakdown
 import dev.timetracker.core.MergeDirection
 import dev.timetracker.core.Overview
 import dev.timetracker.core.Point
@@ -12,6 +13,7 @@ import dev.timetracker.core.Tag
 import dev.timetracker.core.ViewMode
 import dev.timetracker.core.clipToDay
 import dev.timetracker.core.deriveBlocks
+import dev.timetracker.core.labelBreakdownFor
 import dev.timetracker.core.overview
 import dev.timetracker.core.periodStart
 import dev.timetracker.core.stepAnchor
@@ -54,6 +56,7 @@ data class OverviewState(
     val tagsById: Map<String, Tag>,
     val focus: Focus?,
     val isEmpty: Boolean,
+    val focusedBreakdown: LabelBreakdown? = null,
 )
 
 /** The Week/Month state for [pinned] (null = follow today); [focus] comes back null when it has no time in the period. */
@@ -71,8 +74,12 @@ fun overviewState(
         Focus.Unlabeled -> (o.totals[null] ?: 0L) > 0
         is Focus.OnTag -> rows.any { it.tag.id == focus.tagId }
     }
+    val effectiveFocus = focus.takeIf { present }
+    val breakdown = if (effectiveFocus is Focus.OnTag && o.elapsedMs > 0L) {
+        labelBreakdownFor(deriveBlocks(points, now), effectiveFocus.tagId, o.spanStart, o.spanEnd)
+    } else null
     val isCurrent = periodStart(mode, anchor) == periodStart(mode, today)
-    return OverviewState(mode, anchor, isCurrent, o, rows, tagsById, focus.takeIf { present }, points.isEmpty())
+    return OverviewState(mode, anchor, isCurrent, o, rows, tagsById, effectiveFocus, points.isEmpty(), breakdown)
 }
 
 class TimelineViewModel(

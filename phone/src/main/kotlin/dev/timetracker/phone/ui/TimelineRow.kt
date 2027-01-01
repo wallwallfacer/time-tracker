@@ -156,6 +156,7 @@ fun TimelineRowItem(row: TimelineRow, zone: ZoneId, onClick: () -> Unit, onLongC
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            RemarkPreview(block.start.note, ink, Modifier.padding(top = 3.dp))
             if (!isLive && size.compressed) {
                 Spacer(Modifier.weight(1f))
                 Text(stringResource(R.string.compressed), style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = 0.78f))

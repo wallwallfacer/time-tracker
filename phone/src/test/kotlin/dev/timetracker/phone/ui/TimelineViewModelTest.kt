@@ -244,4 +244,23 @@ class TimelineViewModelTest {
         vm.previous() // Oct 12 – 18 is all Sleep: 100 % labeled
         assertEquals(null, overviewWhere { it.anchor == today.minusDays(7) }.focus)
     }
+
+    @Test fun `overviewState populates focusedBreakdown for focused tag and clears otherwise`() = runTest {
+        val work = repo.createTag("Work")!!
+        tagged("w1", msOn(19, 9), work.id); repo.setNote("w1", "和 Li 做 #代码评审 #payments")
+        tagged("w2", msOn(19, 11), work.id); repo.setNote("w2", "写文档")
+        tagged("w3", msOn(19, 12), null)
+        vm.setMode(ViewMode.WEEK)
+
+        assertEquals(null, overviewWhere { it.focus == null }.focusedBreakdown)
+
+        vm.toggleFocus(Focus.OnTag(work.id))
+        val focused = overviewWhere { it.focus == Focus.OnTag(work.id) }
+        val bd = focused.focusedBreakdown!!
+        assertEquals(3 * hour, bd.totalMs)
+        assertEquals(hour, bd.unlabeledMs)
+        assertTrue(bd.hasMultiLabel)
+        assertEquals(listOf("#payments", "#代码评审"), bd.items.map { it.label }.sorted())
+        assertEquals(listOf(2 * hour, 2 * hour), bd.items.map { it.ms })
+    }
 }

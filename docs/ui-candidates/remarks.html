@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>备注 2.0 · 视觉候选（v2）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,400..800,0..100&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">
+<style>
+/* Board and tokens copied from overview.html / b-rail.html (the shipped design). */
+:root{--font:"Google Sans Flex","Noto Sans SC","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;--board:#EEEBF3;--board-ink:#1B1B21;--board-muted:#5A5966;--board-card:#FBF8FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--board);color:var(--board-ink);font-family:var(--font);-webkit-font-smoothing:antialiased;padding:44px 40px 80px}
+body.only{padding:28px 32px 32px}
+body.only .intro,body.only .compare,body.only .cand{display:none}
+body.only .cand.show{display:block;margin-bottom:0}
+.ms{font-family:"Material Symbols Rounded";font-weight:400;font-style:normal;font-size:24px;line-height:1;display:inline-block;
+  font-variation-settings:"FILL" 0,"opsz" 24;user-select:none;white-space:nowrap}
+.ms.f{font-variation-settings:"FILL" 1,"opsz" 24}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.tab{font-variant-numeric:tabular-nums}
+
+/* Board header */
+.intro{max-width:1180px;margin-bottom:52px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#4355B9}
+.intro h1{font-size:48px;line-height:1.08;font-weight:650;letter-spacing:-.02em;margin:8px 0 12px;font-variation-settings:"ROND" 100}
+.intro p{font-size:17px;line-height:1.5;color:#33323C;max-width:820px}
+.navpills{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.navpills a{text-decoration:none;color:var(--board-ink);background:var(--board-card);border-radius:999px;padding:7px 14px;font-size:13.5px;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+/* Candidate section header */
+.cand{max-width:1180px;margin-bottom:68px;scroll-margin-top:24px}
+.chead{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;align-items:start;margin-bottom:22px}
+.chead .letter{grid-row:span 2;font-size:84px;line-height:.82;font-weight:650;font-variation-settings:"ROND" 100;color:#4355B9;padding-top:4px}
+.chead h2{font-size:30px;font-weight:650;letter-spacing:-.01em;font-variation-settings:"ROND" 100;display:flex;align-items:baseline;flex-wrap:wrap;gap:10px}
+.chead h2 small{font-size:15px;font-weight:550;color:var(--board-muted);letter-spacing:0}
+.cmeta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;line-height:1.5;color:#33323C;align-items:baseline}
+.cmeta .pos{font-weight:550;color:var(--board-ink)}
+.cmeta .insp{background:#E1E0EA;color:#33323C;border-radius:8px;padding:2px 9px;font-size:12.5px;font-weight:600}
+.proscons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 22px;max-width:1152px}
+.pcbox{background:var(--board-card);border-radius:18px;padding:12px 16px;font-size:13px;line-height:1.5;color:#33323C}
+.pcbox b{display:inline-block;font-size:11.5px;letter-spacing:.04em;color:var(--board-muted);margin-bottom:4px}
+.pcbox ul{list-style:none;display:grid;gap:3px}
+.pcbox li{padding-left:14px;position:relative}
+.pcbox li::before{content:"";position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:#4355B9}
+.pcbox.con li::before{background:#B3261E}
+
+.frames{display:flex;flex-wrap:wrap;gap:28px 36px;align-items:flex-start}
+.fw{width:360px}
+.fw h3{font-size:14px;font-weight:650;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.fw h3 span{font-size:11.5px;font-weight:600;color:var(--board-muted);background:#E1E0EA;border-radius:7px;padding:2px 8px}
+.fcap{margin-top:10px;font-size:12.5px;line-height:1.45;color:var(--board-muted);padding:0 4px}
+
+/* Design tokens (copied from overview.html) */
+.light{
+  --surface:#FBF8FF;--surf-low:#F5F2FA;--surf:#EFEDF4;--surf-high:#E9E7EF;--surf-highest:#E3E1E9;
+  --on-surface:#1B1B21;--on-var:#46464F;--outline:#777680;--outline-var:#C7C5D0;
+  --primary:#4355B9;--on-primary:#fff;--pc:#DEE0FF;--on-pc:#00105C;--sc:#E1E0F9;--on-sc:#191A2C;
+  --error:#B3261E;--ec:#FFDAD6;--on-ec:#410002;
+  --r-red:#D9534F;--c-red:#FFDAD6;--o-red:#410002;--r-org:#D98200;--c-org:#FFDDB5;--o-org:#2A1800;
+  --r-yel:#A89400;--c-yel:#F3E98C;--o-yel:#201C00;--r-grn:#43A047;--c-grn:#C3EFC0;--o-grn:#002106;
+  --r-tea:#00897B;--c-tea:#B4EFE6;--o-tea:#00201D;--r-blu:#1E88E5;--c-blu:#D0E4FF;--o-blu:#001D35;
+  --r-pur:#7E57C2;--c-pur:#E9DDFF;--o-pur:#22005D;--r-pnk:#D81B60;--c-pnk:#FFD9E2;--o-pnk:#3E001D;
+}
+.dark{
+  --surface:#121318;--surf-low:#1A1B21;--surf:#1F1F25;--surf-high:#292A2F;--surf-highest:#34343A;
+  --on-surface:#E4E1E9;--on-var:#C7C5D0;--outline:#91909A;--outline-var:#46464F;
+  --primary:#BAC3FF;--on-primary:#08218A;--pc:#293CA0;--on-pc:#DEE0FF;--sc:#444559;--on-sc:#E1E0F9;
+  --r-red:#E57373;--c-red:#6B2A27;--o-red:#FFDAD6;--r-org:#FFB74D;--c-org:#5E4100;--o-org:#FFDDB5;
+  --r-yel:#FFF176;--c-yel:#4C4600;--o-yel:#F3E98C;--r-grn:#81C784;--c-grn:#1F5223;--o-grn:#C3EFC0;
+  --r-tea:#4DB6AC;--c-tea:#00504A;--o-tea:#B4EFE6;--r-blu:#64B5F6;--c-blu:#00497C;--o-blu:#D0E4FF;
+  --r-pur:#9575CD;--c-pur:#4F378A;--o-pur:#E9DDFF;--r-pnk:#F06292;--c-pnk:#7A2949;--o-pnk:#FFD9E2;
+}
+.t-work{--tag:var(--r-blu);--tc:var(--c-blu);--otc:var(--o-blu)}
+.t-commute{--tag:var(--r-org);--tc:var(--c-org);--otc:var(--o-org)}
+.t-breakfast{--tag:var(--r-yel);--tc:var(--c-yel);--otc:var(--o-yel)}
+.t-lunch{--tag:var(--r-grn);--tc:var(--c-grn);--otc:var(--o-grn)}
+.t-sleep{--tag:var(--r-pur);--tc:var(--c-pur);--otc:var(--o-pur)}
+.t-reading{--tag:var(--r-tea);--tc:var(--c-tea);--otc:var(--o-tea)}
+.t-exercise{--tag:var(--r-red);--tc:var(--c-red);--otc:var(--o-red)}
+.u{--tag:transparent;--tc:transparent;--otc:var(--on-var)}
+.hatch{background:repeating-linear-gradient(-45deg,var(--outline) 0 1.5px,transparent 1.5px 4.5px)!important}
+
+/* Phone chrome (copied from overview.html) */
+.phone{width:360px;height:780px;border-radius:36px;overflow:hidden;position:relative;background:var(--surface);color:var(--on-surface);
+  box-shadow:0 0 0 1px rgba(0,0,0,.08),0 24px 48px -16px rgba(30,30,60,.28),0 2px 6px rgba(30,30,60,.08)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+.status{height:36px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 24px 0 26px;font-size:14px;font-weight:550}
+.status .ms{font-size:17px;margin-left:3px}
+.gesture{height:20px;flex:none;display:grid;place-items:center}
+.gesture i{width:108px;height:4px;border-radius:2px;background:var(--on-surface);opacity:.85}
+.appbar{height:58px;flex:none;display:flex;align-items:center;padding:0 8px 0 4px;gap:2px}
+.ib{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--on-var);flex:none}
+.ib .ms{font-size:22px}
+.daytitle{height:40px;padding:0 8px;border-radius:20px;font-size:19px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:6px;font-variation-settings:"ROND" 100;white-space:nowrap}
+.daytitle .today{width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.sp{flex:1}
+.gear{background:var(--surf-high);color:var(--on-surface)}
+.segc{flex:none;display:flex;margin:0 16px 10px;height:38px;border-radius:19px;box-shadow:inset 0 0 0 1px var(--outline);overflow:hidden}
+.segc button{flex:1;font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px}
+.segc button+button{border-left:1px solid var(--outline)}
+.segc .on{background:var(--sc);color:var(--on-sc)}
+.segc .ms{font-size:17px}
+.body{flex:1;overflow:hidden;padding:2px 16px 0;position:relative}
+
+/* Mark FAB */
+.fab{position:absolute;right:16px;bottom:14px;height:52px;padding:0 20px 0 16px;border-radius:18px;background:var(--pc);color:var(--on-pc);
+  display:flex;align-items:center;gap:8px;font-size:15px;font-weight:650;box-shadow:0 6px 16px -4px rgba(30,30,60,.25)}
+.fab .dot{width:10px;height:10px;border-radius:50%;background:var(--primary)}
+
+/* Sheet overlay */
+.scrim{position:absolute;inset:0;background:rgba(27,27,33,.42);z-index:5;display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--surf-low);border-radius:28px 28px 0 0;padding:10px 18px 14px;box-shadow:0 -8px 28px rgba(0,0,0,.18)}
+.handle{width:36px;height:4px;border-radius:2px;background:var(--outline-var);margin:0 auto 10px}
+.sh-label{font-size:11px;font-weight:650;letter-spacing:.06em;color:var(--on-var);text-transform:uppercase;margin-bottom:6px}
+.sh-times{display:flex;align-items:center;gap:8px}
+.ttile{flex:1;height:46px;border-radius:15px;background:var(--sc);color:var(--on-sc);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:650;font-variant-numeric:tabular-nums}
+.sh-sub{font-size:12px;color:var(--on-var);margin:6px 2px 10px}
+.sh-sub b{color:var(--on-surface);font-weight:650}
+.sh-rowhdr{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:600;color:var(--on-var);margin:0 2px 6px}
+.sh-rowhdr span{font-weight:500;opacity:.85}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:32px;border-radius:11px;background:var(--tc);color:var(--otc);display:inline-flex;align-items:center;gap:5px;padding:0 11px 0 8px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.chip .cd{width:9px;height:9px;border-radius:3px;background:var(--tag)}
+.chip.sel{box-shadow:inset 0 0 0 2px var(--otc)}
+.chip .ms{font-size:15px}
+.chip.add{background:transparent;box-shadow:inset 0 0 0 1.4px var(--outline-var);color:var(--primary);padding:0 10px}
+.sh-actions{display:flex;gap:8px;margin-top:10px}
+.sh-actions button{flex:1;height:36px;border-radius:18px;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px}
+.sh-actions .ins{background:var(--pc);color:var(--on-pc)}
+.sh-actions .del{box-shadow:inset 0 0 0 1.3px color-mix(in srgb,var(--error) 45%,transparent);color:var(--error)}
+.sh-actions .ms{font-size:16px}
+
+/* Shared inline #label & cursor */
+.ht{color:var(--primary);background:var(--pc);border-radius:6px;padding:0 5px;font-size:.9em;font-weight:650;display:inline-block;line-height:1.35}
+.ht.soft{background:color-mix(in srgb,var(--pc) 70%,transparent);padding:0 4px;border-radius:5px;font-weight:600}
+.ht.plain{background:transparent;padding:0;color:var(--primary);font-weight:600}
+.caret{display:inline-block;width:2px;height:1.15em;background:var(--primary);vertical-align:-3px;margin-left:1px}
+
+/* Suggestion strip (A / D) */
+.sugs{display:flex;gap:6px;overflow:hidden;margin:10px 0 8px;padding-bottom:1px;flex-wrap:nowrap}
+.sug{height:28px;border-radius:14px;background:var(--surf-high);color:var(--primary);padding:0 10px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
+.sug.prev{background:var(--pc);color:var(--on-pc);box-shadow:inset 0 0 0 1.2px color-mix(in srgb,var(--primary) 40%,transparent)}
+.sug .ms{font-size:14px}
+
+/* Freestyle remark input box (A / D) */
+.rbox{background:var(--surface);border-radius:16px;padding:10px 12px 8px;box-shadow:inset 0 0 0 1.6px var(--primary);position:relative;min-height:86px;display:flex;flex-direction:column;justify-content:space-between}
+.rbox-line{font-size:14px;font-weight:500;line-height:1.58;color:var(--on-surface)}
+.rbox-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:10.5px;color:var(--on-var)}
+.rbox-foot .ms{font-size:18px;color:var(--on-var)}
+
+/* Tag chip in timeline rows */
+.tchip{display:inline-flex;align-items:center;gap:5px;height:24px;border-radius:8px;background:var(--tc);color:var(--otc);padding:0 8px 0 6px;font-size:12px;font-weight:650;white-space:nowrap;flex:none}
+.tchip i{width:7px;height:7px;border-radius:2.5px;background:var(--tag)}
+.tchip.u{background:transparent;box-shadow:inset 0 0 0 1.2px var(--outline);color:var(--on-var);font-style:italic;font-weight:550}
+.tchip.u i{display:none}
+.dur{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--on-surface);white-space:nowrap;flex:none}
+.dur.live{color:var(--primary)}
+.tm{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--on-var);width:40px;flex:none}
+
+/* ---------- Candidate A · 行内高亮 ---------- */
+.a-list{display:grid;gap:5px;margin-top:4px}
+.a-row{padding:9px 11px;border-radius:14px;background:var(--surf-low)}
+.a-row.unl{background:transparent;box-shadow:inset 0 0 0 1.3px var(--outline-var)}
+.a-row.now{background:var(--surf);box-shadow:inset 0 0 0 1.6px var(--primary)}
+.a-top{display:flex;align-items:center;gap:8px}
+.a-top .dur{margin-left:auto}
+.a-text{margin-top:5px;padding-left:48px;font-size:13px;line-height:1.45;color:var(--on-surface);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.a-text.muted{color:var(--on-var)}
+
+/* Week overview shared (A, C) */
+.ov-row{background:var(--surf-low);border-radius:10px;padding:9px 12px;margin-bottom:5px}
+.ov-row.sel{background:var(--surf);box-shadow:inset 0 0 0 1.8px var(--tag);border-radius:18px;padding:11px 12px}
+.ov-l1{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650}
+.ov-l1 .dot{width:10px;height:10px;border-radius:50%;background:var(--tag)}
+.ov-l1 .tot{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:650}
+.ov-bar{height:5px;border-radius:3px;background:var(--surf-highest);overflow:hidden;margin-top:6px}
+.ov-bar i{display:block;height:100%;border-radius:3px;background:var(--tag)}
+.ov-sub{margin-top:10px;padding-top:9px;border-top:1px solid var(--outline-var)}
+.ov-subh{font-size:11px;font-weight:650;color:var(--on-var);margin:0 0 7px;display:flex;justify-content:space-between}
+.bd{display:grid;grid-template-columns:80px 1fr 60px;align-items:center;gap:8px;font-size:11.5px;margin-bottom:6px}
+.bd .k{color:var(--on-surface);font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bd .k.h{color:var(--primary);font-weight:600}
+.bd .trackbar{height:7px;border-radius:4px;background:var(--surf-highest);overflow:hidden}
+.bd .trackbar i{display:block;height:100%;border-radius:4px;background:var(--tag)}
+.bd .trackbar.dim i{background:var(--outline)}
+.bd .v{text-align:right;color:var(--on-var);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-note{font-size:10.5px;color:var(--on-var);margin-top:8px;line-height:1.35}
+.ov-hero{display:flex;align-items:center;justify-content:space-between;background:var(--surf);border-radius:18px;padding:10px 14px;margin-bottom:10px}
+.ov-hero b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.ov-hero span{font-size:12px;color:var(--on-var)}
+.ov-pill{height:30px;border-radius:15px;background:var(--pc);color:var(--on-pc);font-size:12px;font-weight:650;padding:0 12px;display:flex;align-items:center;gap:4px}
+.ov-pill .ms{font-size:15px}
+
+/* ---------- Candidate B · 自由卡片 + 抽取胶囊 ---------- */
+.b-box{background:var(--surface);border-radius:16px;padding:10px 12px 8px;border:1.6px solid var(--primary);min-height:82px;position:relative;display:flex;flex-direction:column;justify-content:space-between}
+.b-box-txt{font-size:13.5px;line-height:1.58;color:var(--on-surface);padding-right:24px}
+.b-mic{position:absolute;right:8px;bottom:8px;width:28px;height:28px;border-radius:50%;background:var(--surf-high);display:grid;place-items:center;color:var(--on-surface)}
+.b-mic .ms{font-size:16px}
+.b-ext{margin-top:9px}
+.b-ext-lbl{font-size:11px;font-weight:650;color:var(--on-var);margin:0 2px 5px;display:flex;align-items:center;gap:4px}
+.b-ext-lbl .ms{font-size:13px;color:var(--primary)}
+.b-tagsrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.b-pill{height:26px;border-radius:13px;background:var(--pc);color:var(--on-pc);padding:0 10px;font-size:11.5px;font-weight:650;display:inline-flex;align-items:center;gap:3px}
+.b-pill.suggest{background:var(--surf-high);color:var(--on-surface);font-weight:600}
+.b-list{display:grid;gap:6px;margin-top:4px}
+.b-card{display:flex;background:var(--surf-low);border-radius:16px;overflow:hidden;border:1px solid color-mix(in srgb,var(--outline-var) 65%,transparent)}
+.b-card .stripe{width:5px;flex:none;background:var(--tag)}
+.b-card-in{flex:1;padding:9px 11px;min-width:0}
+.b-ch{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.b-ch .tm{width:auto;font-size:11.5px}
+.b-ch .dur{margin-left:auto;font-size:12.5px}
+.b-ct{font-size:13.2px;font-weight:500;color:var(--on-surface);line-height:1.45}
+.b-ctags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.b-ctags span{font-size:11px;font-weight:650;color:var(--otc);background:var(--tc);border-radius:999px;padding:1.5px 8px}
+.b-compact{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:13px}
+.b-compact.unl{box-shadow:inset 0 0 0 1.3px var(--outline-var)}
+.b-compact.now{background:var(--surf);box-shadow:inset 0 0 0 1.6px var(--primary)}
+.b-compact .dur{margin-left:auto}
+
+/* Search screen (B) */
+.sbar{display:flex;align-items:center;gap:8px;background:var(--surf-high);border-radius:22px;height:42px;padding:0 12px;margin:2px 0 12px}
+.sbar .ms{font-size:20px;color:var(--on-var)}
+.sbar .q{font-size:15px;font-weight:650;color:var(--primary)}
+.ssum{background:var(--pc);color:var(--on-pc);border-radius:20px;padding:13px 16px;margin-bottom:14px}
+.ssum .big{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.ssum .sub{font-size:12.5px;font-weight:600;opacity:.85;margin-top:3px}
+.sday{font-size:11.5px;font-weight:700;color:var(--on-var);margin:12px 2px 6px}
+.sres{display:flex;gap:10px;align-items:flex-start;background:var(--surf-low);border-radius:14px;padding:9px 11px;margin-bottom:5px}
+.sres .dot{width:4px;align-self:stretch;border-radius:2px;background:var(--tag);flex:none}
+.sres-b{flex:1;min-width:0}
+.sres-l1{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--on-var);font-variant-numeric:tabular-nums}
+.sres-l1 b{color:var(--on-surface);font-weight:650}
+.sres-l1 .d{margin-left:auto;font-weight:650;color:var(--on-surface)}
+.sres-t{font-size:12.8px;font-weight:500;color:var(--on-surface);margin-top:3px;line-height:1.4}
+
+/* ---------- Candidate C · 双向同步分面 ---------- */
+.facet{margin-top:8px}
+.facet-lbl{font-size:11px;font-weight:700;color:var(--on-var);margin:0 2px 5px;display:flex;justify-content:space-between;align-items:center}
+.facet-lbl span{font-weight:500;font-size:10.5px;opacity:.85}
+.fchips{display:flex;flex-wrap:wrap;gap:5px}
+.fc{height:28px;border-radius:10px;background:var(--surf-high);color:var(--on-surface);padding:0 10px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:3px}
+.fc.sel{background:var(--tc);color:var(--otc);box-shadow:inset 0 0 0 1.4px var(--tag)}
+.moods{display:flex;gap:8px;align-items:center}
+.mdot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:var(--surf-high);color:var(--on-var)}
+.mdot.sel{background:var(--r-grn);color:#fff;box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--r-grn)}
+.mhint{font-size:11.5px;color:var(--on-var);margin-left:4px;font-weight:600}
+.sdot{width:10px;height:10px;border-radius:50%;flex:none}
+.sd-1{background:#D9534F}.sd-2{background:#E68A3E}.sd-3{background:#D9B500}.sd-4{background:#52B788}.sd-5{background:#1E88E5}
+.sparkbox{display:flex;align-items:center;justify-content:space-between;background:var(--surf-low);border-radius:12px;padding:8px 10px;margin-top:8px}
+.sparkbox .sl{font-size:11.5px;color:var(--on-var)}
+.sparkbox .sl b{color:var(--on-surface);font-size:15px;font-weight:700;margin-left:4px;font-variant-numeric:tabular-nums}
+.sdots{display:flex;gap:7px;align-items:flex-end;height:28px}
+.scol{display:flex;flex-direction:column;align-items:center;gap:2px}
+.scol i{width:8px;height:8px;border-radius:50%}
+.scol span{font-size:9px;color:var(--on-var);font-weight:600}
+
+/* ---------- Candidate D · 故事轨道 ---------- */
+.d-wrap{display:grid;grid-template-columns:40px 18px 1fr;gap:0 8px;margin-top:4px;position:relative}
+.d-time{position:relative;height:520px;font-size:11px;font-weight:600;color:var(--on-var);font-variant-numeric:tabular-nums}
+.d-time span{position:absolute;right:0;transform:translateY(-50%)}
+.d-rail{position:relative;height:520px;border-radius:9px;background:var(--surf);overflow:hidden}
+.d-seg{position:absolute;left:0;right:0;background:var(--tag);box-shadow:0 -1.5px 0 var(--surface)}
+.d-notes{position:relative;height:520px}
+.d-bub{position:absolute;left:0;right:0;background:var(--surf-low);border-radius:14px;padding:7px 10px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--outline-var) 70%,transparent)}
+.d-bub::before{content:"";position:absolute;left:-8px;top:14px;width:8px;height:1.5px;background:var(--tag)}
+.d-bh{display:flex;align-items:center;gap:5px;font-size:11px;margin-bottom:3px}
+.d-bh b{color:var(--otc);background:var(--tc);border-radius:5px;padding:0 5px;font-weight:650}
+.d-bh span{margin-left:auto;color:var(--on-var);font-weight:650;font-variant-numeric:tabular-nums}
+.d-bt{font-size:12px;font-weight:500;color:var(--on-surface);line-height:1.42}
+.d-bub.ghost{background:transparent;box-shadow:inset 0 0 0 1.2px var(--outline-var);color:var(--on-var);font-size:11.5px;display:flex;align-items:center;justify-content:space-between}
+.d-bub.ghost::before{background:var(--outline)}
+.d-bub.live{background:var(--surf);box-shadow:inset 0 0 0 1.5px var(--primary)}
+.d-bub.live::before{background:var(--primary)}
+
+/* #payments hub + 4-week heatmap (D) */
+.hub-hero{background:var(--tc);color:var(--otc);border-radius:20px;padding:13px 16px;margin-bottom:12px}
+.hub-hero .tagn{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.hub-hero .big{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px;line-height:1.1}
+.hub-hero .sub{font-size:12px;font-weight:600;opacity:.82;margin-top:2px}
+.hmap-card{background:var(--surf-low);border-radius:16px;padding:11px 12px;margin-bottom:12px}
+.hmap-h{display:flex;justify-content:space-between;font-size:11.5px;font-weight:650;color:var(--on-var);margin-bottom:8px}
+.hmap-wd{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:10px;color:var(--on-var);font-weight:600;margin-bottom:4px}
+.hmap{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.hm{aspect-ratio:1;border-radius:6px;background:var(--surf-highest)}
+.hm.l1{background:color-mix(in srgb,var(--r-blu) 25%,var(--surface))}
+.hm.l2{background:color-mix(in srgb,var(--r-blu) 52%,var(--surface))}
+.hm.l3{background:color-mix(in srgb,var(--r-blu) 78%,var(--surface))}
+.hm.l4{background:var(--r-blu)}
+.hm.today{box-shadow:inset 0 0 0 2px var(--on-surface)}
+.hm-leg{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:10px;color:var(--on-var);margin-top:6px}
+.hm-leg i{width:10px;height:10px;border-radius:3px}
+
+/* Comparison table */
+.compare{max-width:1180px;background:var(--board-card);border-radius:24px;padding:24px 28px;margin-top:16px}
+.compare h2{font-size:22px;font-weight:650;margin-bottom:14px;font-variation-settings:"ROND" 100}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid #E1E0EA}
+th{font-size:12.5px;color:var(--board-muted);font-weight:650}
+tr:last-child td{border-bottom:0}
+.dots{font-size:15px;letter-spacing:2px;color:#4355B9;white-space:nowrap}
+.dots span{color:#D4D2DF}
+</style>
+</head>
+<body>
+
+<section class="intro">
+  <div class="eyebrow">Remarks 2.0 · v2 视觉候选</div>
+  <h1>备注 2.0 · 视觉候选（v2）</h1>
+  <p>三层模型：<b>固定 Tag（分类）</b> + <b>Freestyle 自由正文</b> + 从正文任意位置（开头 / 句中 / 结尾）自动抽取的 <b>#label</b>。取消独立“标题”行。同一份示例数据，4 种方向，每方向 3 屏。</p>
+  <div class="navpills">
+    <a href="#a">A · 行内高亮（Bear / Things 式）</a>
+    <a href="#b">B · 自由卡片 + 抽取胶囊（Flomo / Day One 式）</a>
+    <a href="#c">C · 双向同步分面（Daylio / Strava 式）</a>
+    <a href="#d">D · 故事轨道 + Label 项目页（叙事式）</a>
+    <a href="#cmp">对比表</a>
+  </div>
+</section>
+
+<!-- ==================== A · 行内高亮 ==================== -->
+<section class="cand" id="a">
+  <div class="chead">
+    <span class="letter">A</span>
+    <h2>行内高亮 <small>Bear / Things 式</small></h2>
+    <div class="cmeta">
+      <span class="pos">正文和 <code>#label</code> 融为一体，一个输入框写完，不拆控件，最轻最自然。</span>
+      <span class="insp">灵感来源：Bear · Things 3</span>
+    </div>
+  </div>
+  <div class="proscons">
+    <div class="pcbox"><b>优点</b><ul>
+      <li><code>#label</code> 可以随手写在开头、句中或结尾，没有格式心理负担</li>
+      <li>单个输入框 + 横滑建议条，输入体验最顺滑</li>
+      <li>不迁数据库，完全复用现有 <code>note</code> 字段</li>
+    </ul></div>
+    <div class="pcbox con"><b>代价</b><ul>
+      <li><code>#label</code> 散落在句子里，在日视图快速扫视时不如独立胶囊醒目</li>
+      <li>长正文被截断到 2 行后，排在末尾的 <code>#label</code> 可能被折叠</li>
+    </ul></div>
+  </div>
+  <div class="frames">
+    <!-- A1: Label sheet -->
+    <div class="fw">
+      <h3>1 · 标注面板 <span>Freestyle 单框</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle"><i class="today"></i>10月26日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button class="on"><span class="ms">check</span>日</button><button>周</button><button>月</button></div>
+        <main class="body">
+          <div class="a-list">
+            <div class="a-row t-breakfast"><div class="a-top"><span class="tm">07:10</span><span class="tchip"><i></i>早餐</span><span class="dur">35m</span></div><div class="a-text">燕麦 + 冰美式</div></div>
+            <div class="a-row t-commute"><div class="a-top"><span class="tm">07:45</span><span class="tchip"><i></i>通勤</span><span class="dur">50m</span></div><div class="a-text">地铁上读《沙丘》第 3 章 <span class="ht plain">#读书/小说</span></div></div>
+          </div>
+        </main>
+        <div class="scrim"><div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-label">标注时间段</div>
+          <div class="sh-times"><div class="ttile">12:45</div><span class="ms" style="color:var(--on-var)">arrow_forward</span><div class="ttile">14:32</div></div>
+          <div class="sh-sub"><b>1h 47m</b> · 点时间可修改</div>
+          <div class="sh-rowhdr">标签<span>常用时段优先</span></div>
+          <div class="tags">
+            <span class="chip t-work sel"><span class="ms">check</span>工作</span>
+            <span class="chip t-commute"><i class="cd"></i>通勤</span>
+            <span class="chip t-reading"><i class="cd"></i>阅读</span>
+            <span class="chip t-lunch"><i class="cd"></i>午餐</span>
+            <span class="chip add"><span class="ms">add</span>新建</span>
+          </div>
+          <div class="sugs">
+            <span class="sug prev"><span class="ms">history</span>同上一段：#代码评审 #payments</span>
+            <span class="sug">#周会</span>
+            <span class="sug">#oncall</span>
+            <span class="sug">#planning</span>
+            <span class="sug">#文档</span>
+          </div>
+          <div class="rbox">
+            <div class="rbox-line">下午开 <span class="ht">#周会</span> 讨论 Q4 的 <span class="ht">#payments</span> 排期<span class="caret"></span></div>
+            <div class="rbox-foot"><span>正文任意位置写 #xxx 自动识别为 label</span><span class="ms">mic</span></div>
+          </div>
+          <div class="sh-actions">
+            <button class="ins"><span class="ms">add</span>在中间插入一个点</button>
+            <button class="del"><span class="ms">delete</span>删除起点</button>
+          </div>
+        </div></div>
+        <div class="gesture" style="z-index:6"><i></i></div>
+      </div></div>
+      <div class="fcap">单一 freestyle 多行输入框，句中 <code>#周会</code> 和 <code>#payments</code> 实时高亮；上方横滑条一键插入常用 label。</div>
+    </div>
+
+    <!-- A2: Day view -->
+    <div class="fw">
+      <h3>2 · 日视图 <span>紧凑行 + 行内高亮</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle"><i class="today"></i>今天 · 10月26日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button class="on"><span class="ms">check</span>日</button><button>周</button><button>月</button></div>
+        <main class="body">
+          <div class="a-list">
+            <div class="a-row t-breakfast">
+              <div class="a-top"><span class="tm">07:10</span><span class="tchip"><i></i>早餐</span><span class="dur">35m</span></div>
+              <div class="a-text">燕麦 + 冰美式</div>
+            </div>
+            <div class="a-row t-commute">
+              <div class="a-top"><span class="tm">07:45</span><span class="tchip"><i></i>通勤</span><span class="dur">50m</span></div>
+              <div class="a-text">地铁上读《沙丘》第 3 章 <span class="ht soft">#读书/小说</span></div>
+            </div>
+            <div class="a-row t-work">
+              <div class="a-top"><span class="tm">08:35</span><span class="tchip"><i></i>工作</span><span class="dur">3h 10m</span></div>
+              <div class="a-text">和 Li 一起做 <span class="ht soft">#代码评审</span>，看了 <span class="ht soft">#payments</span> 退款那块，发现两个边界 bug</div>
+            </div>
+            <div class="a-row t-lunch">
+              <div class="a-top"><span class="tm">11:45</span><span class="tchip"><i></i>午餐</span><span class="dur">1h 0m</span></div>
+              <div class="a-text"><span class="ht soft">#团建</span> 和团队去吃了新开的拉面</div>
+            </div>
+            <div class="a-row unl">
+              <div class="a-top"><span class="tm">12:45</span><span class="tchip u">未标注</span><span class="dur">1h 47m</span></div>
+            </div>
+            <div class="a-row now">
+              <div class="a-top"><span class="tm">14:32</span><span class="tchip u">未标注</span><span style="font-size:13px;font-weight:600;color:var(--primary)">进行中 · 12m</span><span class="dur live">●</span></div>
+            </div>
+          </div>
+          <button class="fab"><span class="dot"></span>打点</button>
+        </main>
+        <div class="gesture"><i></i></div>
+      </div></div>
+      <div class="fcap">没有独立标题，直接显示 1–2 行自由正文，<code>#label</code> 在开头、句中、结尾均原位高亮。</div>
+    </div>
+
+    <!-- A3: Week overview -->
+    <div class="fw">
+      <h3>3 · 周总览 <span>仅按 #label 细分</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle">10月19日 – 25日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button>日</button><button class="on"><span class="ms">check</span>周</button><button>月</button></div>
+        <main class="body">
+          <div class="ov-hero"><div><b>89%</b> <span>已标注 · 剩 1h 47m</span></div><button class="ov-pill"><span class="ms">sell</span>去标注</button></div>
+          <div class="ov-row t-work sel">
+            <div class="ov-l1"><i class="dot"></i>工作<span class="ms" style="font-size:18px;color:var(--on-var)">expand_less</span><span class="tot">32h 10m</span></div>
+            <div class="ov-bar"><i style="width:100%"></i></div>
+            <div class="ov-sub">
+              <div class="ov-subh">按 #label 细分 <span>时长</span></div>
+              <div class="bd"><span class="k h">#payments</span><div class="trackbar"><i style="width:100%"></i></div><span class="v">12h 40m</span></div>
+              <div class="bd"><span class="k h">#代码评审</span><div class="trackbar"><i style="width:67%"></i></div><span class="v">8h 30m</span></div>
+              <div class="bd"><span class="k h">#oncall</span><div class="trackbar"><i style="width:48%"></i></div><span class="v">6h 5m</span></div>
+              <div class="bd"><span class="k h">#周会</span><div class="trackbar"><i style="width:26%"></i></div><span class="v">3h 20m</span></div>
+              <div class="bd"><span class="k h">#文档</span><div class="trackbar"><i style="width:22%"></i></div><span class="v">2h 50m</span></div>
+              <div class="bd"><span class="k">无 label</span><div class="trackbar dim"><i style="width:79%"></i></div><span class="v">10h 5m</span></div>
+              <div class="ov-note">一段可含多个 #label，细分合计可能超过总时长。</div>
+            </div>
+          </div>
+          <div class="ov-row t-sleep"><div class="ov-l1"><i class="dot"></i>睡觉<span class="tot">51h 20m</span></div><div class="ov-bar"><i style="width:100%"></i></div></div>
+          <div class="ov-row t-commute"><div class="ov-l1"><i class="dot"></i>通勤<span class="tot">8h 15m</span></div><div class="ov-bar"><i style="width:26%"></i></div></div>
+          <div class="ov-row t-reading"><div class="ov-l1"><i class="dot"></i>阅读<span class="tot">6h 40m</span></div><div class="ov-bar"><i style="width:21%"></i></div></div>
+        </main>
+        <div class="gesture"><i></i></div>
+      </div></div>
+      <div class="fcap">概念更少：取消“按标题”分组，点开“工作”后只按抽取出的 <code>#label</code> 统计时长。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== B · 自由卡片 + 抽取胶囊 ==================== -->
+<section class="cand" id="b">
+  <div class="chead">
+    <span class="letter">B</span>
+    <h2>自由卡片 + 抽取胶囊 <small>Flomo / Day One 式</small></h2>
+    <div class="cmeta">
+      <span class="pos">像 flomo 一样随手写一段话，系统自动把句中的 <code>#xxx</code> 抽成底部可点击的 label 胶囊。</span>
+      <span class="insp">灵感来源：flomo · Day One</span>
+    </div>
+  </div>
+  <div class="proscons">
+    <div class="pcbox"><b>优点</b><ul>
+      <li>写入时零格式压力，展示时自动结构化出 <code>#label</code> 胶囊</li>
+      <li>无备注的块保持紧凑单行，有备注才展开为卡片</li>
+      <li>即使正文很长被折叠，抽取出的胶囊也不会被藏起来</li>
+    </ul></div>
+    <div class="pcbox con"><b>代价</b><ul>
+      <li>同一行 <code>#label</code> 在正文和胶囊里各出现一次（略微重复）</li>
+      <li>备注很多的一天需要滚动更多</li>
+    </ul></div>
+  </div>
+  <div class="frames">
+    <!-- B1: Label sheet -->
+    <div class="fw">
+      <h3>1 · 标注面板 <span>自由输入 + 实时抽取</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle"><i class="today"></i>10月26日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button class="on"><span class="ms">check</span>日</button><button>周</button><button>月</button></div>
+        <main class="body">
+          <div class="b-list">
+            <div class="b-card t-work"><div class="stripe"></div><div class="b-card-in"><div class="b-ch"><span class="tm">08:35</span><span class="tchip"><i></i>工作</span><span class="dur">3h 10m</span></div><div class="b-ct">和 Li 一起做 <span class="ht soft">#代码评审</span>，看了 <span class="ht soft">#payments</span> 退款那块</div><div class="b-ctags"><span>#代码评审</span><span>#payments</span></div></div></div>
+          </div>
+        </main>
+        <div class="scrim"><div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-label">标注时间段</div>
+          <div class="sh-times"><div class="ttile">12:45</div><span class="ms" style="color:var(--on-var)">arrow_forward</span><div class="ttile">14:32</div></div>
+          <div class="sh-sub"><b>1h 47m</b> · 点时间可修改</div>
+          <div class="tags" style="margin-bottom:10px">
+            <span class="chip t-work sel"><span class="ms">check</span>工作</span>
+            <span class="chip t-commute"><i class="cd"></i>通勤</span>
+            <span class="chip t-reading"><i class="cd"></i>阅读</span>
+            <span class="chip add"><span class="ms">add</span>新建</span>
+          </div>
+          <div class="b-box">
+            <div class="b-box-txt">下午开 <span class="ht">#周会</span> 讨论 Q4 的 <span class="ht">#payments</span> 排期<span class="caret"></span></div>
+            <button class="b-mic"><span class="ms">mic</span></button>
+          </div>
+          <div class="b-ext">
+            <div class="b-ext-lbl"><span class="ms">auto_awesome</span>已自动识别 · 点右侧建议可插入正文</div>
+            <div class="b-tagsrow">
+              <span class="b-pill">#周会</span>
+              <span class="b-pill">#payments</span>
+              <span class="b-pill suggest">+ #oncall</span>
+              <span class="b-pill suggest">+ #planning</span>
+            </div>
+          </div>
+          <div class="sh-actions">
+            <button class="ins"><span class="ms">add</span>在中间插入一个点</button>
+            <button class="del"><span class="ms">delete</span>删除起点</button>
+          </div>
+        </div></div>
+        <div class="gesture" style="z-index:6"><i></i></div>
+      </div></div>
+      <div class="fcap">实时从正文抽取出 <code>#周会</code> 和 <code>#payments</code> 胶囊，给用户明确的“识别成功”反馈；点 <code>+ #oncall</code> 自动补进正文。</div>
+    </div>
+
+    <!-- B2: Day view -->
+    <div class="fw">
+      <h3>2 · 日视图 <span>有备注才变卡片</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle"><i class="today"></i>今天 · 10月26日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button class="on"><span class="ms">check</span>日</button><button>周</button><button>月</button></div>
+        <main class="body">
+          <div class="b-list">
+            <div class="b-card t-breakfast"><div class="stripe"></div><div class="b-card-in">
+              <div class="b-ch"><span class="tm">07:10</span><span class="tchip"><i></i>早餐</span><span class="dur">35m</span></div>
+              <div class="b-ct">燕麦 + 冰美式</div>
+            </div></div>
+            <div class="b-card t-commute"><div class="stripe"></div><div class="b-card-in">
+              <div class="b-ch"><span class="tm">07:45</span><span class="tchip"><i></i>通勤</span><span class="dur">50m</span></div>
+              <div class="b-ct">地铁上读《沙丘》第 3 章 <span class="ht soft">#读书/小说</span></div>
+              <div class="b-ctags"><span>#读书/小说</span></div>
+            </div></div>
+            <div class="b-card t-work"><div class="stripe"></div><div class="b-card-in">
+              <div class="b-ch"><span class="tm">08:35</span><span class="tchip"><i></i>工作</span><span class="dur">3h 10m</span></div>
+              <div class="b-ct">和 Li 一起做 <span class="ht soft">#代码评审</span>，看了 <span class="ht soft">#payments</span> 退款那块，发现两个边界 bug</div>
+              <div class="b-ctags"><span>#代码评审</span><span>#payments</span></div>
+            </div></div>
+            <div class="b-card t-lunch"><div class="stripe"></div><div class="b-card-in">
+              <div class="b-ch"><span class="tm">11:45</span><span class="tchip"><i></i>午餐</span><span class="dur">1h 0m</span></div>
+              <div class="b-ct"><span class="ht soft">#团建</span> 和团队去吃了新开的拉面</div>
+              <div class="b-ctags"><span>#团建</span></div>
+            </div></div>
+            <div class="b-compact unl"><span class="tm">12:45</span><span class="tchip u">未标注</span><span class="dur">1h 47m</span></div>
+            <div class="b-compact now"><span class="tm">14:32</span><span class="tchip u">未标注</span><span style="font-size:13px;font-weight:600;color:var(--primary)">进行中 · 12m</span><span class="dur live">●</span></div>
+          </div>
+          <button class="fab"><span class="dot"></span>打点</button>
+        </main>
+        <div class="gesture"><i></i></div>
+      </div></div>
+      <div class="fcap">左侧色条卡片完整展示自由正文，底部另列抽取出的 <code>#label</code> 胶囊（可点击直达聚合页）；无备注保持紧凑单行。</div>
+    </div>
+
+    <!-- B3: Search -->
+    <div class="fw">
+      <h3>3 · 搜索页 <span>#读书 汇总与列表</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">arrow_back</span></button><div class="daytitle">搜索备注</div><span class="sp"></span></header>
+        <main class="body">
+          <div class="sbar"><span class="ms">search</span><span class="q">#读书</span><span class="sp"></span><span class="ms">close</span></div>
+          <div class="ssum">
+            <div class="big">14h 20m</div>
+            <div class="sub">共 9 段 · 近 30 天 · 含子 label #读书/*</div>
+          </div>
+          <div class="sday">10月26日 · 今天</div>
+          <div class="sres t-commute"><i class="dot"></i><div class="sres-b"><div class="sres-l1"><b>通勤</b><span>07:45</span><span class="d">50m</span></div><div class="sres-t">地铁上读《沙丘》第 3 章 <span class="ht soft">#读书/小说</span></div></div></div>
+          <div class="sday">10月25日</div>
+          <div class="sres t-reading"><i class="dot"></i><div class="sres-b"><div class="sres-l1"><b>阅读</b><span>21:30</span><span class="d">1h 10m</span></div><div class="sres-t">睡前继续 <span class="ht soft">#读书/小说</span>，沙丘第 2 章节奏变快</div></div></div>
+          <div class="sday">10月23日</div>
+          <div class="sres t-reading"><i class="dot"></i><div class="sres-b"><div class="sres-l1"><b>阅读</b><span>22:00</span><span class="d">55m</span></div><div class="sres-t"><span class="ht soft">#读书/小说</span> 沙丘第 1 章世界观很有意思</div></div></div>
+          <div class="sday">10月21日</div>
+          <div class="sres t-commute"><i class="dot"></i><div class="sres-b"><div class="sres-l1"><b>通勤</b><span>08:05</span><span class="d">45m</span></div><div class="sres-t">早高峰刷完了本期技术周刊 <span class="ht soft">#读书/科技</span></div></div></div>
+        </main>
+        <div class="gesture"><i></i></div>
+      </div></div>
+      <div class="fcap">按 <code>#读书</code> 搜索自动包含 <code>#读书/*</code> 子级，顶部汇总卡给出近 30 天总时长，下方按天展示自由正文。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== C · 双向同步分面 ==================== -->
+<section class="cand" id="c">
+  <div class="chead">
+    <span class="letter">C</span>
+    <h2>双向同步分面 <small>Daylio / Strava 式</small></h2>
+    <div class="cmeta">
+      <span class="pos">点上方 <code>#label</code> 芯片自动写入正文，在正文手打 <code>#xxx</code> 也会反向点亮芯片，外加可选 1–5 状态分。</span>
+      <span class="insp">灵感来源：Daylio · Strava</span>
+    </div>
+  </div>
+  <div class="proscons">
+    <div class="pcbox"><b>优点</b><ul>
+      <li>既保留 freestyle 手打自由度，又让高频场景能不弹键盘直接点选</li>
+      <li>多出主观状态 1–5 维度，复盘时能看到平均专注度趋势</li>
+      <li>日视图紧凑，右侧时长旁多一颗直观的状态色点</li>
+    </ul></div>
+    <div class="pcbox con"><b>代价</b><ul>
+      <li>需要加 <code>rating</code> 字段（Room v1→v2 迁移）</li>
+      <li>双向同步的交互细节比 A/B 略复杂（取消芯片时如何删正文需定义规则）</li>
+    </ul></div>
+  </div>
+  <div class="frames">
+    <!-- C1: Label sheet -->
+    <div class="fw">
+      <h3>1 · 标注面板 <span>芯片 ↔ 正文双向同步</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle"><i class="today"></i>10月26日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button class="on"><span class="ms">check</span>日</button><button>周</button><button>月</button></div>
+        <main class="body">
+          <div class="a-list">
+            <div class="a-row t-work"><div class="a-top"><span class="tm">08:35</span><span class="tchip"><i></i>工作</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px"><span class="sdot sd-5"></span><span class="dur">3h 10m</span></span></div><div class="a-text">和 Li 一起做 <span class="ht soft">#代码评审</span>，看了 <span class="ht soft">#payments</span></div></div>
+          </div>
+        </main>
+        <div class="scrim"><div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-times"><div class="ttile" style="height:40px;font-size:19px">12:45</div><span class="ms" style="color:var(--on-var)">arrow_forward</span><div class="ttile" style="height:40px;font-size:19px">14:32</div></div>
+          <div class="sh-sub"><b>1h 47m</b> · 工作（已选） · 点时间可修改</div>
+          <div class="facet t-work">
+            <div class="facet-lbl">#label <span>与下方正文双向同步</span></div>
+            <div class="fchips">
+              <span class="fc sel"><span class="ms" style="font-size:14px">check</span>#周会</span>
+              <span class="fc sel"><span class="ms" style="font-size:14px">check</span>#payments</span>
+              <span class="fc">#oncall</span>
+              <span class="fc">#代码评审</span>
+              <span class="fc">#文档</span>
+            </div>
+          </div>
+          <div class="facet">
+            <div class="facet-lbl">状态 / 专注度（可选）</div>
+            <div class="moods">
+              <span class="mdot">1</span><span class="mdot">2</span><span class="mdot">3</span><span class="mdot sel">4</span><span class="mdot">5</span>
+              <span class="mhint">不错 · 专注</span>
+            </div>
+          </div>
+          <div class="rbox" style="margin-top:9px;min-height:66px;padding:8px 11px">
+            <div class="rbox-line" style="font-size:13.5px">下午开 <span class="ht">#周会</span> 讨论 Q4 的 <span class="ht">#payments</span> 排期<span class="caret"></span></div>
+          </div>
+          <div class="sh-actions">
+            <button class="ins"><span class="ms">add</span>在中间插入一个点</button>
+            <button class="del"><span class="ms">delete</span>删除起点</button>
+          </div>
+        </div></div>
+        <div class="gesture" style="z-index:6"><i></i></div>
+      </div></div>
+      <div class="fcap">点芯片往正文追加 <code>#xxx</code>，在正文里手打 <code>#周会</code> / <code>#payments</code> 也会实时点亮上方芯片。</div>
+    </div>
+
+    <!-- C2: Day view -->
+    <div class="fw">
+      <h3>2 · 日视图 <span>行内高亮 + 状态点</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle"><i class="today"></i>今天 · 10月26日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button class="on"><span class="ms">check</span>日</button><button>周</button><button>月</button></div>
+        <main class="body">
+          <div class="a-list">
+            <div class="a-row t-breakfast">
+              <div class="a-top"><span class="tm">07:10</span><span class="tchip"><i></i>早餐</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px"><span class="sdot sd-4"></span><span class="dur">35m</span></span></div>
+              <div class="a-text">燕麦 + 冰美式</div>
+            </div>
+            <div class="a-row t-commute">
+              <div class="a-top"><span class="tm">07:45</span><span class="tchip"><i></i>通勤</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px"><span class="sdot sd-3"></span><span class="dur">50m</span></span></div>
+              <div class="a-text">地铁上读《沙丘》第 3 章 <span class="ht soft">#读书/小说</span></div>
+            </div>
+            <div class="a-row t-work">
+              <div class="a-top"><span class="tm">08:35</span><span class="tchip"><i></i>工作</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px"><span class="sdot sd-5"></span><span class="dur">3h 10m</span></span></div>
+              <div class="a-text">和 Li 一起做 <span class="ht soft">#代码评审</span>，看了 <span class="ht soft">#payments</span> 退款那块，发现两个边界 bug</div>
+            </div>
+            <div class="a-row t-lunch">
+              <div class="a-top"><span class="tm">11:45</span><span class="tchip"><i></i>午餐</span><span style="margin-left:auto;display:flex;align-items:center;gap:6px"><span class="sdot sd-4"></span><span class="dur">1h 0m</span></span></div>
+              <div class="a-text"><span class="ht soft">#团建</span> 和团队去吃了新开的拉面</div>
+            </div>
+            <div class="a-row unl">
+              <div class="a-top"><span class="tm">12:45</span><span class="tchip u">未标注</span><span class="dur">1h 47m</span></div>
+            </div>
+            <div class="a-row now">
+              <div class="a-top"><span class="tm">14:32</span><span class="tchip u">未标注</span><span style="font-size:13px;font-weight:600;color:var(--primary)">进行中 · 12m</span><span class="dur live">●</span></div>
+            </div>
+          </div>
+          <button class="fab"><span class="dot"></span>打点</button>
+        </main>
+        <div class="gesture"><i></i></div>
+      </div></div>
+      <div class="fcap">右侧时长旁加一颗状态色点（红→黄→绿→蓝），配合句中高亮正文，兼顾紧凑与状态回看。</div>
+    </div>
+
+    <!-- C3: Week overview with rating -->
+    <div class="fw">
+      <h3>3 · 周总览 <span>#label + 平均状态</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle">10月19日 – 25日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button>日</button><button class="on"><span class="ms">check</span>周</button><button>月</button></div>
+        <main class="body">
+          <div class="ov-row t-work sel">
+            <div class="ov-l1"><i class="dot"></i>工作<span class="tot">32h 10m</span></div>
+            <div class="ov-bar"><i style="width:100%"></i></div>
+            <div class="sparkbox">
+              <div class="sl">平均状态<b>3.8</b><span style="margin-left:4px;font-size:11px">/ 5</span></div>
+              <div class="sdots">
+                <div class="scol"><i class="sd-4" style="margin-bottom:5px"></i><span>一</span></div>
+                <div class="scol"><i class="sd-3" style="margin-bottom:2px"></i><span>二</span></div>
+                <div class="scol"><i class="sd-5" style="margin-bottom:9px"></i><span>三</span></div>
+                <div class="scol"><i class="sd-4" style="margin-bottom:5px"></i><span>四</span></div>
+                <div class="scol"><i class="sd-3" style="margin-bottom:2px"></i><span>五</span></div>
+                <div class="scol"><i style="background:var(--outline-var)"></i><span>六</span></div>
+                <div class="scol"><i style="background:var(--outline-var)"></i><span>日</span></div>
+              </div>
+            </div>
+            <div class="ov-sub">
+              <div class="ov-subh">按 #label 细分 <span>时长</span></div>
+              <div class="bd"><span class="k h">#payments</span><div class="trackbar"><i style="width:100%"></i></div><span class="v">12h 40m</span></div>
+              <div class="bd"><span class="k h">#代码评审</span><div class="trackbar"><i style="width:67%"></i></div><span class="v">8h 30m</span></div>
+              <div class="bd"><span class="k h">#oncall</span><div class="trackbar"><i style="width:48%"></i></div><span class="v">6h 5m</span></div>
+              <div class="bd"><span class="k h">#周会</span><div class="trackbar"><i style="width:26%"></i></div><span class="v">3h 20m</span></div>
+              <div class="bd"><span class="k">无 label</span><div class="trackbar dim"><i style="width:79%"></i></div><span class="v">10h 5m</span></div>
+              <div class="ov-note">一段可含多个 #label，细分合计可能超过总时长。</div>
+            </div>
+          </div>
+          <div class="ov-row t-sleep"><div class="ov-l1"><i class="dot"></i>睡觉<span class="tot">51h 20m</span></div><div class="ov-bar"><i style="width:100%"></i></div></div>
+          <div class="ov-row t-reading"><div class="ov-l1"><i class="dot"></i>阅读<span class="tot">6h 40m</span></div><div class="ov-bar"><i style="width:21%"></i></div></div>
+        </main>
+        <div class="gesture"><i></i></div>
+      </div></div>
+      <div class="fcap">按 <code>#label</code> 细分之上额外给出本周“平均状态 3.8 / 5”及按天点阵。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== D · 故事轨道 + Label 项目页 ==================== -->
+<section class="cand" id="d">
+  <div class="chead">
+    <span class="letter">D</span>
+    <h2>故事轨道 + Label 项目页 <small>叙事式</small></h2>
+    <div class="cmeta">
+      <span class="pos">日视图是按时长比例画出的图文日记，点任意 <code>#label</code> 进入带 4 周热力图的项目聚合页。</span>
+      <span class="insp">灵感来源：Rail 时间轨 · GitHub 热力图</span>
+    </div>
+  </div>
+  <div class="proscons">
+    <div class="pcbox"><b>优点</b><ul>
+      <li>时间和内容融在一张画面里，最有“回顾一天”的仪式感</li>
+      <li>未标注的斜线空白与长短比例一目了然</li>
+      <li><code>#label</code> 热力图聚合页特别适合长期追踪项目或习惯</li>
+    </ul></div>
+    <div class="pcbox con"><b>代价</b><ul>
+      <li>短块（如 35m 早餐）的气泡需要防重叠排版</li>
+      <li>相比 A/C，日视图文字扫描效率略低</li>
+    </ul></div>
+  </div>
+  <div class="frames">
+    <!-- D1: Label sheet (same as A) -->
+    <div class="fw">
+      <h3>1 · 标注面板 <span>同 A</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle"><i class="today"></i>10月26日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button class="on"><span class="ms">check</span>日</button><button>周</button><button>月</button></div>
+        <main class="body">
+          <div class="a-list">
+            <div class="a-row t-work"><div class="a-top"><span class="tm">08:35</span><span class="tchip"><i></i>工作</span><span class="dur">3h 10m</span></div><div class="a-text">和 Li 一起做 <span class="ht soft">#代码评审</span>，看了 <span class="ht soft">#payments</span></div></div>
+          </div>
+        </main>
+        <div class="scrim"><div class="sheet">
+          <div class="handle"></div>
+          <div class="sh-label">标注时间段</div>
+          <div class="sh-times"><div class="ttile">12:45</div><span class="ms" style="color:var(--on-var)">arrow_forward</span><div class="ttile">14:32</div></div>
+          <div class="sh-sub"><b>1h 47m</b> · 点时间可修改</div>
+          <div class="sh-rowhdr">标签<span>常用时段优先</span></div>
+          <div class="tags">
+            <span class="chip t-work sel"><span class="ms">check</span>工作</span>
+            <span class="chip t-commute"><i class="cd"></i>通勤</span>
+            <span class="chip t-reading"><i class="cd"></i>阅读</span>
+            <span class="chip t-lunch"><i class="cd"></i>午餐</span>
+            <span class="chip add"><span class="ms">add</span>新建</span>
+          </div>
+          <div class="sugs">
+            <span class="sug prev"><span class="ms">history</span>同上一段：#代码评审 #payments</span>
+            <span class="sug">#周会</span>
+            <span class="sug">#oncall</span>
+            <span class="sug">#planning</span>
+            <span class="sug">#文档</span>
+          </div>
+          <div class="rbox">
+            <div class="rbox-line">下午开 <span class="ht">#周会</span> 讨论 Q4 的 <span class="ht">#payments</span> 排期<span class="caret"></span></div>
+            <div class="rbox-foot"><span>正文任意位置写 #xxx 自动识别为 label</span><span class="ms">mic</span></div>
+          </div>
+          <div class="sh-actions">
+            <button class="ins"><span class="ms">add</span>在中间插入一个点</button>
+            <button class="del"><span class="ms">delete</span>删除起点</button>
+          </div>
+        </div></div>
+        <div class="gesture" style="z-index:6"><i></i></div>
+      </div></div>
+      <div class="fcap">面板与 A 相同：单框 freestyle 输入，把叙事空间留给日视图和 label 聚合页。</div>
+    </div>
+
+    <!-- D2: Proportional rail + callout bubbles -->
+    <div class="fw">
+      <h3>2 · 日视图 <span>比例时间轨 + 气泡</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">chevron_left</span></button><button class="daytitle"><i class="today"></i>今天 · 10月26日</button><button class="ib"><span class="ms">chevron_right</span></button><span class="sp"></span><button class="ib gear"><span class="ms">settings</span></button></header>
+        <div class="segc"><button class="on"><span class="ms">check</span>日</button><button>周</button><button>月</button></div>
+        <main class="body">
+          <!-- 07:10 (430) to 14:44 (884) = 454 min -> 520px -->
+          <div class="d-wrap">
+            <div class="d-time">
+              <span style="top:6px">07:10</span>
+              <span style="top:46px">07:45</span>
+              <span style="top:102px">08:35</span>
+              <span style="top:315px">11:45</span>
+              <span style="top:384px">12:45</span>
+              <span style="top:502px">14:32</span>
+            </div>
+            <div class="d-rail">
+              <i class="d-seg t-breakfast" style="top:0;height:40px"></i>
+              <i class="d-seg t-commute" style="top:40px;height:57px"></i>
+              <i class="d-seg t-work" style="top:97px;height:218px"></i>
+              <i class="d-seg t-lunch" style="top:315px;height:69px"></i>
+              <i class="d-seg u hatch" style="top:384px;height:118px"></i>
+              <i class="d-seg u hatch" style="top:502px;height:18px;box-shadow:0 -2px 0 var(--primary)"></i>
+            </div>
+            <div class="d-notes">
+              <div class="d-bub t-breakfast" style="top:0">
+                <div class="d-bh"><b>早餐</b><span>35m</span></div>
+                <div class="d-bt">燕麦 + 冰美式</div>
+              </div>
+              <div class="d-bub t-commute" style="top:54px">
+                <div class="d-bh"><b>通勤</b><span>50m</span></div>
+                <div class="d-bt">地铁上读《沙丘》第 3 章 <span class="ht soft">#读书/小说</span></div>
+              </div>
+              <div class="d-bub t-work" style="top:128px">
+                <div class="d-bh"><b>工作</b><span>3h 10m</span></div>
+                <div class="d-bt">和 Li 一起做 <span class="ht soft">#代码评审</span>，看了 <span class="ht soft">#payments</span> 退款那块，发现两个边界 bug</div>
+              </div>
+              <div class="d-bub t-lunch" style="top:315px">
+                <div class="d-bh"><b>午餐</b><span>1h 0m</span></div>
+                <div class="d-bt"><span class="ht soft">#团建</span> 和团队去吃了新开的拉面</div>
+              </div>
+              <div class="d-bub ghost" style="top:412px;height:48px"><span>未标注 · 1h 47m</span><span style="color:var(--primary);font-weight:650">去标注</span></div>
+              <div class="d-bub live" style="top:480px">
+                <div class="d-bh"><span style="margin-left:0;color:var(--primary)">● 进行中</span><span>12m</span></div>
+              </div>
+            </div>
+          </div>
+          <button class="fab"><span class="dot"></span>打点</button>
+        </main>
+        <div class="gesture"><i></i></div>
+      </div></div>
+      <div class="fcap">左侧沿用 Rail 比例时间轨，右侧气泡直接显示自由正文与高亮 <code>#label</code>，不分标题和正文。</div>
+    </div>
+
+    <!-- D3: #payments hub with heatmap -->
+    <div class="fw">
+      <h3>3 · Label 聚合页 <span>#payments + 4 周热力</span></h3>
+      <div class="phone light"><div class="screen">
+        <div class="status"><span class="tab">14:44</span><span><span class="ms f">signal_cellular_4_bar</span><span class="ms f">wifi</span><span class="ms f">battery_5_bar</span></span></div>
+        <header class="appbar"><button class="ib"><span class="ms">arrow_back</span></button><div class="daytitle">#payments</div><span class="sp"></span><button class="ib"><span class="ms">search</span></button></header>
+        <main class="body">
+          <div class="hub-hero t-work">
+            <div class="tagn"><span class="ms" style="font-size:17px">tag</span>label · #payments</div>
+            <div class="big">46h 15m</div>
+            <div class="sub">近 4 周 · 共 18 段 · 日均 2h 18m</div>
+          </div>
+          <div class="hmap-card">
+            <div class="hmap-h"><span>近 4 周投入分布</span><span>每天一格</span></div>
+            <div class="hmap-wd"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+            <div class="hmap">
+              <i class="hm l2"></i><i class="hm l3"></i><i class="hm l1"></i><i class="hm l4"></i><i class="hm l2"></i><i class="hm"></i><i class="hm"></i>
+              <i class="hm l3"></i><i class="hm l2"></i><i class="hm l4"></i><i class="hm l3"></i><i class="hm l1"></i><i class="hm l1"></i><i class="hm"></i>
+              <i class="hm l1"></i><i class="hm l4"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l2"></i><i class="hm"></i><i class="hm"></i>
+              <i class="hm l4 today"></i><i class="hm"></i><i class="hm"></i><i class="hm"></i><i class="hm"></i><i class="hm"></i><i class="hm"></i>
+            </div>
+            <div class="hm-leg">少<i class="hm"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i>多</div>
+          </div>
+          <div class="sday">最近条目</div>
+          <div class="sres t-work"><i class="dot"></i><div class="sres-b"><div class="sres-l1"><b>今天</b><span>08:35</span><span class="d">3h 10m</span></div><div class="sres-t">和 Li 做 <span class="ht soft">#代码评审</span>，看 <span class="ht soft">#payments</span> 退款</div></div></div>
+          <div class="sres t-work"><i class="dot"></i><div class="sres-b"><div class="sres-l1"><b>10月23日</b><span>14:00</span><span class="d">2h 20m</span></div><div class="sres-t">和后端一起过了 <span class="ht soft">#payments</span> 退款幂等性设计</div></div></div>
+          <div class="sres t-work"><i class="dot"></i><div class="sres-b"><div class="sres-l1"><b>10月22日</b><span>10:15</span><span class="d">1h 55m</span></div><div class="sres-t"><span class="ht soft">#oncall</span> 排查 <span class="ht soft">#payments</span> 对账脚本超时</div></div></div>
+          <div class="sres t-work"><i class="dot"></i><div class="sres-b"><div class="sres-l1"><b>10月20日</b><span>09:30</span><span class="d">3h 40m</span></div><div class="sres-t">接入新支付通道联调测试 <span class="ht soft">#payments</span></div></div></div>
+        </main>
+        <div class="gesture"><i></i></div>
+      </div></div>
+      <div class="fcap">点任意 <code>#label</code> 即可进入项目聚合页：总时长 + 4 周热力小格 + 自由文本条目。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 对比表 ==================== -->
+<section class="compare" id="cmp">
+  <h2>四个方向对比（v2 · Freestyle 模型）</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:210px">候选方案</th>
+        <th>输入自由度</th>
+        <th>少打字速度</th>
+        <th>日视图紧凑度</th>
+        <th>统计与回看价值</th>
+        <th>实现成本<br><span style="font-weight:400">（越多表示越低）</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>A · 行内高亮</b></td>
+        <td><span class="dots">●●●●●</span></td>
+        <td><span class="dots">●●●●<span>○</span></span></td>
+        <td><span class="dots">●●●●●</span></td>
+        <td><span class="dots">●●●●<span>○</span></span></td>
+        <td><span class="dots">●●●●●</span></td>
+      </tr>
+      <tr>
+        <td><b>B · 自由卡片 + 抽取胶囊</b></td>
+        <td><span class="dots">●●●●●</span></td>
+        <td><span class="dots">●●●●<span>○</span></span></td>
+        <td><span class="dots">●●●<span>○○</span></span></td>
+        <td><span class="dots">●●●●●</span></td>
+        <td><span class="dots">●●●●<span>○</span></span></td>
+      </tr>
+      <tr>
+        <td><b>C · 双向同步分面</b></td>
+        <td><span class="dots">●●●●<span>○</span></span></td>
+        <td><span class="dots">●●●●●</span></td>
+        <td><span class="dots">●●●●<span>○</span></span></td>
+        <td><span class="dots">●●●●●</span></td>
+        <td><span class="dots">●●<span>○○○</span></span></td>
+      </tr>
+      <tr>
+        <td><b>D · 故事轨道 + 项目页</b></td>
+        <td><span class="dots">●●●●●</span></td>
+        <td><span class="dots">●●●●<span>○</span></span></td>
+        <td><span class="dots">●●●<span>○○</span></span></td>
+        <td><span class="dots">●●●●●</span></td>
+        <td><span class="dots">●●●<span>○○</span></span></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<script>
+(function(){
+  const p = new URLSearchParams(location.search);
+  const only = (p.get('only') || '').toLowerCase();
+  if (['a','b','c','d'].includes(only)) {
+    document.body.classList.add('only');
+    const el = document.getElementById(only);
+    if (el) el.classList.add('show');
+  }
+})();
+</script>
+</body>
+</html>

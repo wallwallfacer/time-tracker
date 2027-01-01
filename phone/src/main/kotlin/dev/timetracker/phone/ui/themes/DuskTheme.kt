@@ -62,6 +62,7 @@ import dev.timetracker.core.formatElapsed
 import dev.timetracker.core.formatTime
 import dev.timetracker.phone.R
 import dev.timetracker.phone.ui.appLocale
+import dev.timetracker.phone.ui.RemarkPreview
 import dev.timetracker.phone.ui.crossDaySubtitle
 import dev.timetracker.phone.ui.AppTheme
 import dev.timetracker.phone.ui.Radii
@@ -274,6 +275,7 @@ private fun DuskRow(args: TimelineRowArgs) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                RemarkPreview(block.start.note, ink, Modifier.padding(top = 3.dp))
             }
         }
     }

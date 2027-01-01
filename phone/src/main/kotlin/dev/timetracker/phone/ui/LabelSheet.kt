@@ -16,7 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
@@ -35,7 +39,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,16 +52,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.timetracker.core.Block
+import dev.timetracker.core.LabelSuggestions
 import dev.timetracker.core.Tag
+import dev.timetracker.core.activeLabelQuery
+import dev.timetracker.core.applyLabelSuggestion
+import dev.timetracker.core.applyPreviousLabels
 import dev.timetracker.core.formatDuration
 import dev.timetracker.core.formatTime
 import dev.timetracker.core.orderTagsFor
+import dev.timetracker.core.suggestLabelsFor
 import dev.timetracker.phone.R
 import java.time.Instant
 import java.time.ZoneId
@@ -75,14 +85,22 @@ fun LabelSheet(block: Block, vm: LabelSheetViewModel, zone: ZoneId, onDeleteStar
     // Tags usual at this block's time of day first; see orderTagsFor.
     val tags = remember(allTags, points, block.start.id, zone) { orderTagsFor(block, allTags, points, zone) }
     val scope = rememberCoroutineScope()
-    var note by remember(block.start.id) { mutableStateOf(block.start.note ?: "") }
+    var noteField by remember(block.start.id) {
+        val initial = block.start.note ?: ""
+        mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+    }
     var edit by remember { mutableStateOf<TimeEdit?>(null) }
     var newTagOpen by remember { mutableStateOf(false) }
     var outOfRange by remember { mutableStateOf(false) }
     LaunchedEffect(vm) { vm.moveRejected.collect { outOfRange = true } }
 
+    val activeQuery = activeLabelQuery(noteField.text, noteField.selection.end)
+    val suggestions = remember(points, block.start.id, block.start.tagId, zone, activeQuery?.second) {
+        suggestLabelsFor(block, points, zone, query = activeQuery?.second)
+    }
+
     fun saveNote() {
-        if (note.trim() != (block.start.note ?: "")) vm.setNote(block, note)
+        if (noteField.text.trim() != (block.start.note ?: "")) vm.setNote(block, noteField.text)
     }
     fun close() {
         saveNote()
@@ -95,12 +113,15 @@ fun LabelSheet(block: Block, vm: LabelSheetViewModel, zone: ZoneId, onDeleteStar
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         LabelSheetContent(
-            block, tags, zone, note, outOfRange,
-            onNoteChange = { note = it },
+            block, tags, zone, noteField.text, outOfRange,
+            onNoteChange = { noteField = noteField.copy(text = it) },
             onNoteBlur = ::saveNote,
             onEditStart = { edit = TimeEdit(block.start.at, { h, m -> vm.moveStart(block, h, m, zone) }) },
             onEditEnd = { edit = TimeEdit(block.endAt, { h, m -> vm.moveEnd(block, h, m, zone) }) },
-            onTag = { vm.toggleTag(block, it.id); close() },
+            onTag = {
+                vm.toggleTag(block, it.id)
+                if (noteField.text.isBlank()) close()
+            },
             onNewTag = { newTagOpen = true },
             onInsert = {
                 scope.launch {
@@ -112,6 +133,18 @@ fun LabelSheet(block: Block, vm: LabelSheetViewModel, zone: ZoneId, onDeleteStar
             onDelete = { onDeleteStart(block) },
             onNudgeStart = { delta -> vm.nudgeStart(block.start.id, delta) },
             onNudgeEnd = { delta -> block.end?.let { vm.nudgeEnd(it.id, delta) } },
+            suggestions = suggestions,
+            activeQuery = activeQuery?.second,
+            noteSelection = noteField.selection,
+            onNoteSelectionChange = { noteField = noteField.copy(selection = it) },
+            onApplyPrevious = {
+                val updated = applyPreviousLabels(noteField.text, suggestions.previousLabels)
+                noteField = TextFieldValue(updated, TextRange(updated.length))
+            },
+            onApplyLabel = { label ->
+                val (updated, newCursor) = applyLabelSuggestion(noteField.text, noteField.selection.end, label)
+                noteField = TextFieldValue(updated, TextRange(newCursor))
+            },
         )
     }
 
@@ -147,6 +180,12 @@ fun LabelSheetContent(
     onDelete: () -> Unit,
     onNudgeStart: (Long) -> Unit = {},
     onNudgeEnd: (Long) -> Unit = {},
+    suggestions: LabelSuggestions = LabelSuggestions(emptyList(), emptyList()),
+    activeQuery: String? = null,
+    noteSelection: TextRange = TextRange(note.length),
+    onNoteSelectionChange: (TextRange) -> Unit = {},
+    onApplyPrevious: () -> Unit = {},
+    onApplyLabel: (String) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
@@ -157,7 +196,10 @@ fun LabelSheetContent(
     val startDateLabel = if (spansDays) formatShortDate(block.start.at, zone, locale) else null
     val endDateLabel = if (spansDays) formatShortDate(block.endAt, zone, locale) else null
     val tileHeight = if (spansDays) 78.dp else 68.dp
-    Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding()
+            .padding(horizontal = 20.dp).padding(bottom = 24.dp),
+    ) {
         Text(stringResource(R.string.label_block).uppercase(), style = type.labelSmall, color = scheme.onSurfaceVariant)
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BoundaryColumn(formatTime(block.start.at, zone), startDateLabel, tileHeight, onEditStart, onNudgeStart, Modifier.weight(1f))
@@ -201,13 +243,43 @@ fun LabelSheetContent(
                 Text(stringResource(R.string.new_tag), style = type.labelLarge, color = scheme.primary)
             }
         }
-        TextField(
-            value = note,
-            onValueChange = onNoteChange,
-            Modifier.fillMaxWidth().padding(top = 18.dp).onFocusChanged { if (!it.isFocused) onNoteBlur() },
-            label = { Text(stringResource(R.string.note_hint)) },
-            singleLine = true,
-            shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        val showSuggestions = (activeQuery == null && suggestions.previousLabels.isNotEmpty()) || suggestions.labels.isNotEmpty()
+        if (showSuggestions) {
+            LazyRow(
+                Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (activeQuery == null && suggestions.previousLabels.isNotEmpty()) {
+                    item(key = "prev") {
+                        LabelSuggestionChip(
+                            text = stringResource(R.string.same_as_previous, suggestions.previousLabels.joinToString(" ")),
+                            highlighted = true,
+                            onClick = onApplyPrevious,
+                        )
+                    }
+                }
+                items(suggestions.labels, key = { it.lowercase() }) { label ->
+                    LabelSuggestionChip(text = label, highlighted = false, onClick = { onApplyLabel(label) })
+                }
+            }
+        }
+        val highlight = remember(scheme.primary, scheme.primaryContainer) {
+            RemarkHighlightTransformation(scheme.primary, scheme.primaryContainer)
+        }
+        OutlinedTextField(
+            value = TextFieldValue(note, noteSelection),
+            onValueChange = { updated ->
+                if (updated.text != note) onNoteChange(updated.text)
+                if (updated.selection != noteSelection) onNoteSelectionChange(updated.selection)
+            },
+            Modifier.fillMaxWidth().padding(top = if (showSuggestions) 10.dp else 18.dp)
+                .onFocusChanged { if (!it.isFocused) onNoteBlur() },
+            placeholder = { Text(stringResource(R.string.remark_hint)) },
+            singleLine = false,
+            minLines = 2,
+            maxLines = 6,
+            visualTransformation = highlight,
+            shape = RoundedCornerShape(16.dp),
         )
         Button(
             onClick = onInsert,
@@ -282,6 +354,21 @@ private fun TimeTile(text: String, dateLabel: String?, height: Dp, onClick: (() 
             }
             Text(text, style = MaterialTheme.typography.headlineMedium.tabular, color = scheme.onSecondaryContainer)
         }
+    }
+}
+
+@Composable
+private fun LabelSuggestionChip(text: String, highlighted: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    val bg = if (highlighted) scheme.primaryContainer else scheme.surfaceContainerHigh
+    val fg = if (highlighted) scheme.onPrimaryContainer else scheme.primary
+    Box(
+        Modifier.height(34.dp).clip(shape).background(bg).clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
     }
 }
 

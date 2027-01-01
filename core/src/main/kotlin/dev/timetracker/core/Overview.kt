@@ -43,6 +43,8 @@ data class Overview(
     val elapsedMs: Long,
     val labeledPercent: Int,
     val labelTarget: LocalDate?,
+    val spanStart: Long = 0L,
+    val spanEnd: Long = 0L,
 )
 
 /** Summarizes the [mode] period (WEEK or MONTH) containing [anchor], counting only `[max(start, first point), min(end, now))`. */
@@ -83,7 +85,7 @@ fun overview(points: List<Point>, mode: ViewMode, anchor: LocalDate, zone: ZoneI
         ?: if (current.start.tagId == null && current.start.at < spanEnd && current.endAt > spanStart) {
             Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         } else null
-    return Overview(days, totals, previous, elapsed, percent, labelTarget)
+    return Overview(days, totals, previous, elapsed, percent, labelTarget, spanStart, spanEnd)
 }
 
 /** Time per tagId (null = unlabeled) that [blocks] spend inside `[from, to)`. */

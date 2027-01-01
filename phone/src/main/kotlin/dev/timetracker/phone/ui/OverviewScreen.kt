@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,10 +40,13 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.timetracker.core.DayColumn
+import dev.timetracker.core.LabelBreakdown
 import dev.timetracker.core.ViewMode
 import dev.timetracker.core.formatDuration
 import dev.timetracker.core.periodStart
@@ -106,7 +110,11 @@ fun OverviewScreen(
                         }
                     }
                     itemsIndexed(state.rows, key = { _, row -> row.tag.id }) { i, row ->
-                        TagRow(row, state.rows[0].ms, i == 0, i == state.rows.lastIndex, state.focus == Focus.OnTag(row.tag.id)) {
+                        val selected = state.focus == Focus.OnTag(row.tag.id)
+                        TagRow(
+                            row, state.rows[0].ms, i == 0, i == state.rows.lastIndex, selected,
+                            breakdown = if (selected) state.focusedBreakdown else null,
+                        ) {
                             onFocus(Focus.OnTag(row.tag.id))
                         }
                     }
@@ -280,7 +288,15 @@ private fun FocusBar(state: OverviewState, focus: Focus, onFocus: (Focus) -> Uni
 }
 
 @Composable
-private fun TagRow(row: TagTotal, max: Long, first: Boolean, last: Boolean, selected: Boolean, onClick: () -> Unit) {
+private fun TagRow(
+    row: TagTotal,
+    max: Long,
+    first: Boolean,
+    last: Boolean,
+    selected: Boolean,
+    breakdown: LabelBreakdown? = null,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val tones = tagTones(row.tag.color)
     val shape = RoundedCornerShape(if (first) 18.dp else 6.dp, if (first) 18.dp else 6.dp, if (last) 18.dp else 6.dp, if (last) 18.dp else 6.dp)
@@ -307,6 +323,76 @@ private fun TagRow(row: TagTotal, max: Long, first: Boolean, last: Boolean, sele
                 color = if (selected) tones.onContainer else scheme.onSurfaceVariant, textAlign = TextAlign.End,
             )
         }
+        if (selected && breakdown != null && breakdown.items.isNotEmpty()) {
+            LabelBreakdownSection(breakdown, tones.rail, content)
+        }
+    }
+}
+
+@Composable
+private fun LabelBreakdownSection(breakdown: LabelBreakdown, railColor: Color, ink: Color) {
+    val scheme = MaterialTheme.colorScheme
+    val locale = appLocale()
+    val maxMs = maxOf(breakdown.items.maxOf { it.ms }, breakdown.unlabeledMs).coerceAtLeast(1L)
+    Column(Modifier.padding(top = 10.dp)) {
+        HorizontalDivider(color = ink.copy(alpha = 0.16f))
+        Row(Modifier.fillMaxWidth().padding(top = 9.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.breakdown_by_label),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall,
+                color = ink.copy(alpha = 0.8f),
+            )
+            Text(
+                stringResource(R.string.duration_header),
+                style = MaterialTheme.typography.labelSmall,
+                color = ink.copy(alpha = 0.8f),
+            )
+        }
+        for (item in breakdown.items) {
+            BreakdownBarRow(item.label, item.ms, maxMs, railColor, ink, locale)
+        }
+        if (breakdown.unlabeledMs > 0L) {
+            BreakdownBarRow(stringResource(R.string.no_label), breakdown.unlabeledMs, maxMs, scheme.outline, ink.copy(alpha = 0.78f), locale)
+        }
+        if (breakdown.hasMultiLabel) {
+            Text(
+                stringResource(R.string.multi_label_note),
+                Modifier.padding(top = 6.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = ink.copy(alpha = 0.75f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BreakdownBarRow(label: String, ms: Long, maxMs: Long, barColor: Color, ink: Color, locale: Locale) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            label,
+            Modifier.width(84.dp),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.SemiBold,
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Box(Modifier.weight(1f).height(7.dp).clip(CircleShape).background(ink.copy(alpha = 0.14f))) {
+            Box(Modifier.fillMaxWidth(ms.toFloat() / maxMs).height(7.dp).clip(CircleShape).background(barColor))
+        }
+        Text(
+            formatDuration(ms, locale),
+            Modifier.width(60.dp),
+            style = MaterialTheme.typography.bodySmall.tabular,
+            color = ink.copy(alpha = 0.9f),
+            textAlign = TextAlign.End,
+            maxLines = 1,
+        )
     }
 }
 
