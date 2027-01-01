@@ -3,6 +3,7 @@ package dev.timetracker.phone.ui
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.wearable.Wearable
+import dev.timetracker.core.MergeDirection
 import dev.timetracker.core.Source
 import dev.timetracker.core.ViewMode
 import dev.timetracker.phone.data.AppDatabase
@@ -84,6 +85,45 @@ class TimelineViewModelTest {
         assertEquals(removed.at, point.at)
         assertEquals(tag.id, point.tagId)
         assertEquals("standup", point.note)
+    }
+
+    @Test fun `merge INTO_PREVIOUS and undo restore original blocks`() = runTest {
+        markAt("a", dayStart + 9 * hour); markAt("b", dayStart + 10 * hour); markAt("c", dayStart + 11 * hour)
+        val work = repo.createTag("Work")!!
+        val read = repo.createTag("Read")!!
+        repo.setTag("a", work.id); repo.setTag("b", read.id); repo.setNote("b", "standup")
+        val middle = vm.state.first { it.rows.size == 3 && it.rows[1].tag != null }.rows[1].block.block
+
+        vm.merge(middle, MergeDirection.INTO_PREVIOUS)
+        val after = vm.state.first { it.rows.size == 2 }.rows
+        assertEquals(listOf("a", "c"), after.map { it.block.block.start.id })
+        assertEquals(dayStart + 11 * hour, after[0].block.block.endAt)
+        assertEquals(work.id, after[0].block.block.start.tagId)
+
+        vm.undoMerge(middle, MergeDirection.INTO_PREVIOUS)
+        val restored = vm.state.first { it.rows.size == 3 && it.rows[1].tag != null }.rows
+        assertEquals(listOf("a", "b", "c"), restored.map { it.block.block.start.id })
+        assertEquals("standup", restored[1].block.block.start.note)
+    }
+
+    @Test fun `merge INTO_NEXT moves next start back and undo restores original blocks`() = runTest {
+        markAt("a", dayStart + 9 * hour); markAt("b", dayStart + 10 * hour); markAt("c", dayStart + 11 * hour)
+        val read = repo.createTag("Read")!!
+        repo.setTag("c", read.id); repo.setNote("c", "chapter 1")
+        val middle = vm.state.first { it.rows.size == 3 && it.rows[2].tag != null }.rows[1].block.block
+
+        vm.merge(middle, MergeDirection.INTO_NEXT)
+        val after = vm.state.first { it.rows.size == 2 }.rows
+        assertEquals(listOf("a", "c"), after.map { it.block.block.start.id })
+        assertEquals(dayStart + 10 * hour, after[1].block.block.start.at)
+        assertEquals(read.id, after[1].block.block.start.tagId)
+        assertEquals("chapter 1", after[1].block.block.start.note)
+
+        vm.undoMerge(middle, MergeDirection.INTO_NEXT)
+        val restored = vm.state.first { it.rows.size == 3 && it.rows[2].tag != null }.rows
+        assertEquals(listOf("a", "b", "c"), restored.map { it.block.block.start.id })
+        assertEquals(dayStart + 10 * hour, restored[1].block.block.start.at)
+        assertEquals(dayStart + 11 * hour, restored[2].block.block.start.at)
     }
 
     @Test fun `next and previous day move the window`() = runTest {

@@ -24,7 +24,14 @@
     <string name="undo">撤销</string>
     <string name="new_tag">新标签</string>
     <string name="insert_point">在中间插入时间点</string>
-    <string name="delete_start">删除起始点</string>
+    <string name="delete_start">合并这一段…</string>
+    <string name="merge_title">合并 %1$s</string>
+    <string name="merge_into_previous">并入上一段</string>
+    <string name="merge_into_next">并入下一段</string>
+    <string name="delete_block">删除这一段</string>
+    <string name="merged_result">“%1$s”现在是 %2$s</string>
+    <string name="merge_before">现在</string>
+    <string name="merge_after">之后</string>
     <string name="note_hint">备注（可选）</string>
     <string name="tap_to_change">%1$s · 点按时间可修改</string>
     <string name="tag_name">标签名称</string>

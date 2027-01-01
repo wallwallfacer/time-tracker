@@ -1,6 +1,7 @@
 package dev.timetracker.phone.data
 
 import androidx.room.withTransaction
+import dev.timetracker.core.Block
 import dev.timetracker.core.Point
 import dev.timetracker.core.Snapshot
 import dev.timetracker.core.Source
@@ -58,6 +59,27 @@ class PointRepository(private val db: AppDatabase, val clock: () -> Long = Syste
 
     suspend fun deletePoint(id: String) = pointDao.delete(id)
     suspend fun movePoint(id: String, at: Long) = pointDao.updateAt(id, at)
+
+    /**
+     * Merges [block] into the following block in one transaction: moves [block.end] back to [block.start.at]
+     * (keeping the next block's id, tag, note, and source) and deletes [block.start].
+     * No-op when [block.end] is null.
+     */
+    suspend fun mergeIntoNext(block: Block) {
+        val next = block.end ?: return
+        db.withTransaction {
+            pointDao.updateAt(next.id, block.start.at)
+            pointDao.delete(block.start.id)
+        }
+    }
+
+    /** Reverses [mergeIntoNext] in one transaction: restores [removed] and moves [next] back to its original timestamp. */
+    suspend fun undoMergeIntoNext(removed: Point, next: Point) {
+        db.withTransaction {
+            pointDao.insertIgnore(removed.toEntity())
+            pointDao.updateAt(next.id, next.at)
+        }
+    }
 
     suspend fun insertManual(at: Long): Point =
         Point(UUID.randomUUID().toString(), at, Source.MANUAL, createdAt = clock()).also { pointDao.insertIgnore(it.toEntity()) }

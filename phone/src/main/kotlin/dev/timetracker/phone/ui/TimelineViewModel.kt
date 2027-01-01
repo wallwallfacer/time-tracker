@@ -2,7 +2,9 @@ package dev.timetracker.phone.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.timetracker.core.Block
 import dev.timetracker.core.ClippedBlock
+import dev.timetracker.core.MergeDirection
 import dev.timetracker.core.Overview
 import dev.timetracker.core.Point
 import dev.timetracker.core.Source
@@ -141,6 +143,28 @@ class TimelineViewModel(
     fun undoDelete(p: Point) {
         viewModelScope.launch {
             repo.restore(p)
+            publisher.publish(repo.newestAt())
+        }
+    }
+
+    /** Merges [block] into its previous or next neighbour, then publishes the latest timestamp. */
+    fun merge(block: Block, direction: MergeDirection) {
+        viewModelScope.launch {
+            when (direction) {
+                MergeDirection.INTO_PREVIOUS -> repo.deletePoint(block.start.id)
+                MergeDirection.INTO_NEXT -> repo.mergeIntoNext(block)
+            }
+            publisher.publish(repo.newestAt())
+        }
+    }
+
+    /** Reverses a [merge] performed on [block] (captured before the merge). */
+    fun undoMerge(block: Block, direction: MergeDirection) {
+        viewModelScope.launch {
+            when (direction) {
+                MergeDirection.INTO_PREVIOUS -> repo.restore(block.start)
+                MergeDirection.INTO_NEXT -> block.end?.let { repo.undoMergeIntoNext(block.start, it) }
+            }
             publisher.publish(repo.newestAt())
         }
     }

@@ -28,8 +28,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.google.android.gms.wearable.Wearable
 import dev.timetracker.core.Block
+import dev.timetracker.core.MergePreview
 import dev.timetracker.core.ViewMode
 import dev.timetracker.core.deriveBlocks
+import dev.timetracker.core.mergePreviews
 import dev.timetracker.phone.data.AppDatabase
 import dev.timetracker.phone.data.LocalBackup
 import dev.timetracker.phone.data.PointRepository
@@ -39,7 +41,9 @@ import dev.timetracker.phone.ui.AppLanguage
 import dev.timetracker.phone.ui.AppThemes
 import dev.timetracker.phone.ui.LabelSheet
 import dev.timetracker.phone.ui.LabelSheetViewModel
+import dev.timetracker.phone.ui.MergeSheet
 import dev.timetracker.phone.ui.OverviewScreen
+import dev.timetracker.phone.ui.formatBlockRange
 import dev.timetracker.phone.ui.SettingsScreen
 import dev.timetracker.phone.ui.SettingsViewModel
 import dev.timetracker.phone.ui.ThemeChoice
@@ -161,11 +165,14 @@ class MainActivity : AppCompatActivity() {
                 }
                 val state by viewModel.state.collectAsStateWithLifecycle()
                 val points by labelViewModel.points.collectAsStateWithLifecycle()
+                val tags by labelViewModel.tags.collectAsStateWithLifecycle()
                 var selectedId by remember { mutableStateOf<String?>(null) }
-                // One snackbar for every delete (row long-press and the sheet), so both offer undo.
+                var mergingId by remember { mutableStateOf<String?>(null) }
+                // One snackbar for every merge/delete (row long-press and the sheet), so both offer undo.
                 val snackbar = remember { SnackbarHostState() }
                 val scope = rememberCoroutineScope()
                 val deletedMessage = stringResource(R.string.deleted_point)
+                val unlabeledLabel = stringResource(R.string.unlabeled)
                 val undoLabel = stringResource(R.string.undo)
                 fun deleteWithUndo(block: Block) {
                     val removed = block.start
@@ -174,6 +181,14 @@ class MainActivity : AppCompatActivity() {
                         snackbar.currentSnackbarData?.dismiss()
                         val result = snackbar.showSnackbar(deletedMessage, undoLabel, duration = SnackbarDuration.Short)
                         if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(removed)
+                    }
+                }
+                fun mergeWithUndo(block: Block, preview: MergePreview, message: String) {
+                    viewModel.merge(block, preview.direction)
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(message, undoLabel, duration = SnackbarDuration.Short)
+                        if (result == SnackbarResult.ActionPerformed) viewModel.undoMerge(block, preview.direction)
                     }
                 }
                 TimelineScreen(
@@ -185,7 +200,7 @@ class MainActivity : AppCompatActivity() {
                     onMode = viewModel::setMode,
                     onMark = viewModel::mark,
                     onRowClick = { selectedId = it.start.id },
-                    onDeleteRow = ::deleteWithUndo,
+                    onDeleteRow = { mergingId = it.start.id },
                     onSettings = { screen = "settings" },
                     snackbar = snackbar,
                 )
@@ -197,8 +212,41 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         LabelSheet(
                             block, labelViewModel, zone,
-                            onDeleteStart = { deleteWithUndo(it); selectedId = null },
+                            onDeleteStart = {
+                                selectedId = null
+                                mergingId = it.start.id
+                            },
                             onDismiss = { selectedId = null },
+                        )
+                    }
+                }
+                mergingId?.let { id ->
+                    val now = System.currentTimeMillis()
+                    val block = deriveBlocks(points, now).firstOrNull { it.start.id == id }
+                    if (block == null) {
+                        LaunchedEffect(id) { mergingId = null }
+                    } else {
+                        val previews = mergePreviews(points, block, now)
+                        val tagsById = remember(tags) { tags.associateBy { it.id } }
+                        val mergedMessages = previews.associate { preview ->
+                            val survivorLabel = tagsById[preview.survivorAfter.start.tagId]?.name ?: unlabeledLabel
+                            val afterRange = formatBlockRange(preview.survivorAfter, zone)
+                            preview.direction to stringResource(R.string.merged_result, survivorLabel, afterRange)
+                        }
+                        MergeSheet(
+                            block = block,
+                            previews = previews,
+                            tags = tags,
+                            zone = zone,
+                            onMerge = { preview ->
+                                mergingId = null
+                                mergeWithUndo(block, preview, mergedMessages.getValue(preview.direction))
+                            },
+                            onDeleteOnly = {
+                                mergingId = null
+                                deleteWithUndo(block)
+                            },
+                            onDismiss = { mergingId = null },
                         )
                     }
                 }

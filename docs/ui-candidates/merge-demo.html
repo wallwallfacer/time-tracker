@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>合并时间段 · 交互演示</title>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --surface: #ffffff;
+    --surface-low: #f7f8fb;
+    --surface-high: #eef0f5;
+    --ink: #1a1c20;
+    --muted: #646a76;
+    --outline: #d8dce4;
+    --primary: #3b5ccc;
+    --error: #c62828;
+    --error-bg: #fdecec;
+    --radius-card: 18px;
+    --radius-sheet: 28px;
+    --shadow-phone: 0 24px 60px rgba(15, 23, 42, 0.14), 0 2px 10px rgba(15, 23, 42, 0.06);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .num { font-variant-numeric: tabular-nums; }
+
+  .stage {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 44px;
+    padding: 28px 24px;
+    flex-wrap: wrap;
+  }
+
+  /* ── Phone frame ── */
+  .phone {
+    position: relative;
+    width: 390px;
+    height: 780px;
+    background: var(--surface-low);
+    border-radius: 44px;
+    border: 8px solid #1e2128;
+    box-shadow: var(--shadow-phone);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+
+  .phone-notch {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 26px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 18px 10px;
+    flex-shrink: 0;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .header-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .segmented {
+    margin: 0 16px 12px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border: 1px solid var(--outline);
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .segmented button {
+    border: 0;
+    background: transparent;
+    padding: 7px 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: default;
+  }
+  .segmented button.active {
+    background: #e3e8fb;
+    color: #20398c;
+    font-weight: 600;
+  }
+
+  .timeline-wrap {
+    position: relative;
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 16px 110px;
+  }
+
+  .hint-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 12px 66px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #eef1f7;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* Row layout matching app: time | rail | card */
+  .tl-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    min-height: 52px;
+    position: relative;
+    cursor: pointer;
+    transition:
+      opacity 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      max-height 0.34s cubic-bezier(0.2, 0.8, 0.2, 1),
+      margin 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+    max-height: 360px;
+    overflow: visible;
+  }
+  .tl-row.holding {
+    transform: scale(0.975);
+  }
+  .tl-row.collapsing {
+    opacity: 0;
+    max-height: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden;
+    transform: scaleY(0.2);
+  }
+  .tl-row.entering {
+    animation: rowIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @keyframes rowIn {
+    from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .tl-time {
+    width: 44px;
+    text-align: right;
+    padding-top: 11px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: color 0.22s ease, opacity 0.22s ease, transform 0.22s ease;
+  }
+  .tl-row.preview-absorbed .tl-time {
+    opacity: 0.35;
+    text-decoration: line-through;
+  }
+  .tl-row.preview-shift-time .tl-time {
+    color: var(--primary);
+    font-weight: 700;
+    transform: translateY(-4px);
+  }
+
+  .tl-rail {
+    width: 22px;
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .rail-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin-top: 13px;
+    background: var(--rail-color, #adb3be);
+    border: 2px solid var(--surface-low);
+    box-shadow: 0 0 0 1.5px var(--rail-color, #adb3be);
+    z-index: 2;
+    flex-shrink: 0;
+    transition: background 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease, transform 0.22s ease;
+  }
+  .rail-line {
+    width: 4px;
+    flex: 1;
+    margin-top: 2px;
+    border-radius: 999px;
+    background: var(--rail-color, #adb3be);
+    opacity: 0.9;
+    transition: background 0.22s ease, opacity 0.22s ease, transform 0.22s ease;
+  }
+  .tl-row.unlabeled .rail-dot {
+    background: var(--surface-low);
+    box-shadow: 0 0 0 1.5px #9aa1ad;
+  }
+  .tl-row.unlabeled .rail-line {
+    background: repeating-linear-gradient(
+      to bottom,
+      #b6bcc6 0px, #b6bcc6 5px,
+      transparent 5px, transparent 10px
+    );
+  }
+  .tl-row.preview-absorbed .rail-dot {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  .tl-row.preview-absorbed .rail-line {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--preview-color, #3b5ccc) 0px,
+      var(--preview-color, #3b5ccc) 5px,
+      rgba(255,255,255,0.6) 5px,
+      rgba(255,255,255,0.6) 9px
+    );
+    opacity: 1;
+  }
+  .tl-row.preview-survivor .rail-line {
+    background: var(--preview-color, var(--rail-color));
+    box-shadow: 0 0 0 3px var(--preview-glow, rgba(59,92,204,0.18));
+  }
+
+  .tl-card {
+    flex: 1;
+    margin-bottom: 6px;
+    border-radius: var(--radius-card);
+    padding: 10px 14px;
+    background: var(--card-bg, #ffffff);
+    color: var(--card-ink, var(--ink));
+    border: 1.5px solid var(--card-border, transparent);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition:
+      background 0.24s ease,
+      border-color 0.24s ease,
+      box-shadow 0.24s ease,
+      color 0.24s ease,
+      transform 0.24s ease;
+  }
+  .tl-row.unlabeled .tl-card {
+    background: #f2f4f8;
+    border: 1.5px dashed #b9c0cc;
+    color: #5b6270;
+  }
+  .tl-row.preview-selected .tl-card {
+    box-shadow: 0 0 0 2px #1a1c20;
+  }
+  .tl-row.preview-absorbed .tl-card {
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        transparent 0px,
+        transparent 7px,
+        rgba(255, 255, 255, 0.55) 7px,
+        rgba(255, 255, 255, 0.55) 13px
+      ),
+      var(--preview-bg, #dbe4ff);
+    border: 1.5px solid var(--preview-color, #3b5ccc);
+    color: var(--preview-ink, #1c2f70);
+  }
+  .tl-row.preview-absorbed.dir-prev .tl-card {
+    border-top-style: dashed;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+  }
+  .tl-row.preview-absorbed.dir-next .tl-card {
+    border-bottom-style: dashed;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+  }
+  .tl-row.preview-survivor .tl-card {
+    box-shadow: 0 0 0 2.5px var(--preview-color, #3b5ccc);
+  }
+  .tl-row.preview-survivor.dir-prev .tl-card {
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+  }
+  .tl-row.preview-survivor.dir-next .tl-card {
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-name {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .tl-row.unlabeled .card-name {
+    font-style: italic;
+    font-weight: 500;
+  }
+  .card-dur {
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0.78;
+    white-space: nowrap;
+  }
+  .card-meta {
+    margin-top: 3px;
+    font-size: 11.5px;
+    opacity: 0.75;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  /* Hold progress ring */
+  .hold-ring {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%) scale(0.6);
+    width: 30px;
+    height: 30px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease, transform 0.15s ease;
+  }
+  .tl-row.holding .hold-ring {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  .hold-ring circle.progress {
+    stroke-dasharray: 75.4;
+    stroke-dashoffset: 75.4;
+  }
+  .tl-row.holding .hold-ring circle.progress {
+    animation: fillRing 600ms linear forwards;
+  }
+  @keyframes fillRing {
+    to { stroke-dashoffset: 0; }
+  }
+
+  .preview-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.88);
+    color: var(--preview-ink, #1c2f70);
+    width: fit-content;
+  }
+
+  /* Now line */
+  .now-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .now-line .tl-time {
+    padding-top: 0;
+    color: #b45309;
+    font-weight: 700;
+  }
+  .now-line .bar {
+    flex: 1;
+    height: 2px;
+    background: #f59e0b;
+    border-radius: 999px;
+    opacity: 0.7;
+  }
+
+  /* Floating Mark button (visual only) */
+  .fab {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    height: 48px;
+    padding: 0 24px;
+    border-radius: 999px;
+    background: #1a1c20;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .phone.sheet-open .fab {
+    opacity: 0;
+    transform: translateX(-50%) translateY(10px);
+  }
+
+  /* Scrim & Bottom Sheet */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.16);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    z-index: 20;
+  }
+  .phone.sheet-open .scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--surface);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    padding: 10px 18px 24px;
+    box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.16);
+    transform: translateY(105%);
+    transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.2, 1);
+    z-index: 30;
+  }
+  .phone.sheet-open .sheet {
+    transform: translateY(0);
+  }
+  .sheet-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: #d5d9e2;
+    margin: 0 auto 14px;
+  }
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .sheet-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 2px 0 12px;
+  }
+  .sheet-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .opt-card {
+    width: 100%;
+    text-align: left;
+    border: 1.5px solid #e4e7ee;
+    border-radius: 18px;
+    background: var(--surface-low);
+    padding: 12px 14px;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+    transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+  }
+  .opt-card:hover,
+  .opt-card:focus-visible,
+  .opt-card.active {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--opt-accent, var(--primary));
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    transform: translateY(-1px);
+  }
+  .opt-card:active {
+    transform: scale(0.985);
+  }
+
+  .opt-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .opt-arrow {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    background: var(--opt-bg, #e3e8fb);
+    color: var(--opt-ink, var(--primary));
+    flex-shrink: 0;
+  }
+  .opt-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--opt-accent, #9aa1ad);
+    flex-shrink: 0;
+  }
+
+  /* Mini before → after comparison bar */
+  .mini-diff {
+    margin: 10px 0 8px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+  .mini-side {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mini-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .mini-bar {
+    height: 18px;
+    display: flex;
+    gap: 2px;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .seg {
+    height: 100%;
+    border-radius: 4px;
+    position: relative;
+    transition: opacity 0.2s ease;
+  }
+  .seg.target {
+    box-shadow: inset 0 0 0 1.5px rgba(26, 28, 32, 0.45);
+  }
+  .seg.absorbed-hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgba(255,255,255,0.62) 0px,
+      rgba(255,255,255,0.62) 3px,
+      transparent 3px,
+      transparent 6px
+    );
+  }
+  .seg.grown-glow {
+    box-shadow: inset 0 0 0 2px var(--opt-accent, var(--primary));
+  }
+  .mini-arrow {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-top: 14px;
+  }
+
+  .opt-time {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .opt-card.danger {
+    background: var(--error-bg);
+    border-color: rgba(198, 40, 40, 0.35);
+    color: var(--error);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .opt-card.danger:hover {
+    background: #fce2e2;
+    border-color: var(--error);
+  }
+
+  /* Snackbar */
+  .snackbar {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 80px;
+    background: #23262e;
+    color: #ffffff;
+    border-radius: 16px;
+    padding: 12px 14px 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13.5px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+    transform: translateY(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.2, 0.85, 0.2, 1);
+    z-index: 40;
+  }
+  .snackbar.show {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .snackbar button {
+    border: 0;
+    background: transparent;
+    color: #a9c1ff;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .snackbar button:hover {
+    background: rgba(255,255,255,0.1);
+  }
+
+  /* ── Side panel (legend + controls) ── */
+  .side {
+    width: 248px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .side-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .side-hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 4px 0 0;
+    line-height: 1.5;
+  }
+  .legend {
+    background: var(--surface);
+    border-radius: 18px;
+    padding: 14px 16px;
+    border: 1px solid #e5e8ef;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .swatch {
+    width: 28px;
+    height: 16px;
+    border-radius: 5px;
+    flex-shrink: 0;
+  }
+  .swatch.survivor {
+    background: #3b82f6;
+  }
+  .swatch.absorbed {
+    background:
+      repeating-linear-gradient(
+        -45deg,
+        #3b82f6 0px, #3b82f6 4px,
+        rgba(255,255,255,0.68) 4px, rgba(255,255,255,0.68) 7px
+      );
+    border: 1px solid #2563eb;
+  }
+  .swatch.grown {
+    background: #dbeafe;
+    border: 2px solid #2563eb;
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid #d5dae3;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+  .btn:hover {
+    background: #f0f2f7;
+    border-color: #bfc6d4;
+  }
+  .btn.active {
+    background: #e3e8fb;
+    border-color: #3b5ccc;
+    color: #20398c;
+  }
+
+  @media (max-width: 720px) {
+    .stage { gap: 20px; padding: 16px 12px; }
+    .side { width: 390px; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- Phone -->
+  <div class="phone" id="phone">
+    <div class="phone-notch">
+      <span class="num">14:00</span>
+      <span>●●● 100%</span>
+    </div>
+    <div class="header">
+      <div>
+        <div class="header-title">今天 · 1月1日</div>
+        <div class="header-sub num" id="summary"></div>
+      </div>
+    </div>
+    <div class="segmented">
+      <button class="active">日</button>
+      <button>周</button>
+      <button>月</button>
+    </div>
+
+    <div class="timeline-wrap">
+      <div class="hint-pill">长按任意一段体验合并</div>
+      <div class="timeline" id="timeline"></div>
+      <div class="now-line">
+        <div class="tl-time num">14:00</div>
+        <div class="bar"></div>
+      </div>
+    </div>
+
+    <div class="fab">● 打点</div>
+
+    <div class="scrim" id="scrim"></div>
+
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title num" id="sheetTitle"></div>
+      <div class="sheet-sub" id="sheetSub"></div>
+      <div class="sheet-options" id="sheetOptions"></div>
+    </div>
+
+    <div class="snackbar" id="snackbar">
+      <span id="snackText" class="num"></span>
+      <button id="snackUndo">撤销</button>
+    </div>
+  </div>
+
+  <!-- Legend & Controls -->
+  <aside class="side">
+    <div>
+      <h1 class="side-title">合并时间段 · 可视化</h1>
+      <p class="side-hint">按住手机里的任意一行 0.6 秒，悬停选项卡片即可在时间轴上实时预览合并结果。</p>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <span class="swatch survivor"></span>
+        <span>幸存段颜色 = 标签保留</span>
+      </div>
+      <div class="legend-item">
+        <span class="swatch absorbed"></span>
+        <span>斜线 = 被吞掉</span>
+      </div>
+      <div class="legend-item">
+        <span class="swatch grown"></span>
+        <span>高亮 = 增长部分</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="btnReset">重置数据</button>
+      <button class="btn" id="btnSingle">只剩一个点</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  // Base minute = 09:00 (540), now = 14:00 (840)
+  const NOW = 14 * 60;
+
+  const TAGS = {
+    work:    { id: 'work',    name: '工作', rail: '#3b82f6', bg: '#e8f0ff', ink: '#1d4ed8', border: '#c7dbff' },
+    reading: { id: 'reading', name: '阅读', rail: '#22c55e', bg: '#e6f9ed', ink: '#15803d', border: '#bcebcc' },
+    sport:   { id: 'sport',   name: '运动', rail: '#f97316', bg: '#fff0e4', ink: '#c2410c', border: '#ffd5b5' },
+  };
+  const UNTAGGED = { id: null, name: '未标注', rail: '#9aa1ad', bg: '#edf0f5', ink: '#4b5563', border: '#d2d7e0' };
+
+  function defaultPoints() {
+    return [
+      { id: 'p1', at: 9 * 60,        tagId: 'work',    createdAt: 1 },
+      { id: 'p2', at: 11 * 60 + 30,  tagId: null,      createdAt: 2 },
+      { id: 'p3', at: 12 * 60 + 15,  tagId: 'reading', createdAt: 3 },
+      { id: 'p4', at: 13 * 60,       tagId: 'sport',   createdAt: 4 },
+    ];
+  }
+
+  function singlePoint() {
+    return [
+      { id: 'p1', at: 13 * 60, tagId: 'work', createdAt: 1 },
+    ];
+  }
+
+  let points = defaultPoints();
+  let singleMode = false;
+  let sheetBlockId = null;
+  let hoverPreview = null; // { direction, targetId, survivorId, color, bg, ink }
+  let undoAction = null;
+  let snackTimer = null;
+  let animating = false;
+
+  const $phone = document.getElementById('phone');
+  const $timeline = document.getElementById('timeline');
+  const $summary = document.getElementById('summary');
+  const $sheetTitle = document.getElementById('sheetTitle');
+  const $sheetSub = document.getElementById('sheetSub');
+  const $sheetOptions = document.getElementById('sheetOptions');
+  const $scrim = document.getElementById('scrim');
+  const $snackbar = document.getElementById('snackbar');
+  const $snackText = document.getElementById('snackText');
+  const $snackUndo = document.getElementById('snackUndo');
+  const $btnReset = document.getElementById('btnReset');
+  const $btnSingle = document.getElementById('btnSingle');
+
+  const tagOf = (tagId) => tagId ? TAGS[tagId] : UNTAGGED;
+
+  function fmtTime(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function fmtDur(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h > 0 && m > 0) return `${h}h ${m}m`;
+    if (h > 0) return `${h}h`;
+    return `${m}m`;
+  }
+
+  function fmtRange(block) {
+    return `${fmtTime(block.start.at)}–${block.end ? fmtTime(block.endAt) : '现在'}`;
+  }
+
+  // Exact same derivation logic as core/Blocks.kt
+  function deriveBlocks(pts, now) {
+    const sorted = [...pts].sort((a, b) => (a.at - b.at) || (a.createdAt - b.createdAt) || a.id.localeCompare(b.id));
+    return sorted.map((start, i) => {
+      const end = sorted[i + 1] || null;
+      return { start, end, endAt: end ? end.at : now };
+    });
+  }
+
+  // Exact same preview logic as core/Merge.kt
+  function mergePreviews(pts, block, now) {
+    const blocks = deriveBlocks(pts, now);
+    const i = blocks.findIndex(b => b.start.id === block.start.id);
+    if (i < 0) return [];
+    const current = blocks[i];
+    const out = [];
+    if (i > 0) {
+      const prev = blocks[i - 1];
+      out.push({
+        direction: 'INTO_PREVIOUS',
+        index: i,
+        survivorIndex: i - 1,
+        survivorBefore: prev,
+        survivorAfter: { ...prev, end: current.end, endAt: current.endAt },
+        blocks,
+      });
+    }
+    if (current.end && i + 1 < blocks.length) {
+      const next = blocks[i + 1];
+      out.push({
+        direction: 'INTO_NEXT',
+        index: i,
+        survivorIndex: i + 1,
+        survivorBefore: next,
+        survivorAfter: { ...next, start: { ...next.start, at: current.start.at } },
+        blocks,
+      });
+    }
+    return out;
+  }
+
+  function renderTimeline(enteringId = null) {
+    const blocks = deriveBlocks(points, NOW);
+    const total = blocks.reduce((acc, b) => acc + (b.endAt - b.start.at), 0);
+    $summary.textContent = blocks.length ? `${blocks.length} 段 · 共 ${fmtDur(total)}` : '暂无记录';
+
+    $timeline.innerHTML = '';
+    if (!blocks.length) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'text-align:center;color:#646a76;padding:120px 24px;font-size:14px;';
+      empty.textContent = '已清空，点右下角“撤销”或右侧“重置数据”';
+      $timeline.appendChild(empty);
+      return;
+    }
+
+    blocks.forEach((block) => {
+      const tag = tagOf(block.start.tagId);
+      const dur = block.endAt - block.start.at;
+      const isCurrent = !block.end;
+      // Scale height proportionally to duration (1.1px per min, clamped)
+      const height = Math.max(isCurrent ? 68 : 54, Math.min(200, Math.round(dur * 1.1)));
+
+      const row = document.createElement('div');
+      row.className = 'tl-row' + (block.start.tagId ? '' : ' unlabeled') + (block.start.id === enteringId ? ' entering' : '');
+      row.dataset.id = block.start.id;
+      row.style.minHeight = `${height}px`;
+      row.style.setProperty('--rail-color', tag.rail);
+      row.style.setProperty('--card-bg', tag.bg);
+      row.style.setProperty('--card-ink', tag.ink);
+      row.style.setProperty('--card-border', tag.border);
+
+      // Apply live preview styling when hovering a sheet option
+      const isTarget = hoverPreview && hoverPreview.targetId === block.start.id;
+      const isSurvivor = hoverPreview && hoverPreview.survivorId === block.start.id;
+      if (hoverPreview && sheetBlockId === block.start.id) {
+        row.classList.add('preview-selected');
+      }
+      if (isTarget) {
+        row.classList.add('preview-absorbed', hoverPreview.direction === 'INTO_PREVIOUS' ? 'dir-prev' : 'dir-next');
+        row.style.setProperty('--preview-color', hoverPreview.color);
+        row.style.setProperty('--preview-bg', hoverPreview.bg);
+        row.style.setProperty('--preview-ink', hoverPreview.ink);
+      }
+      if (isSurvivor) {
+        row.classList.add('preview-survivor', hoverPreview.direction === 'INTO_PREVIOUS' ? 'dir-prev' : 'dir-next');
+        row.style.setProperty('--preview-color', hoverPreview.color);
+        row.style.setProperty('--preview-glow', hoverPreview.color + '33');
+        if (hoverPreview.direction === 'INTO_NEXT') {
+          row.classList.add('preview-shift-time');
+        }
+      }
+
+      const displayTime = (isSurvivor && hoverPreview.direction === 'INTO_NEXT')
+        ? fmtTime(hoverPreview.newStartAt)
+        : fmtTime(block.start.at);
+
+      const chipHtml = isTarget
+        ? `<div class="preview-chip">将并入「${hoverPreview.survivorName}」</div>`
+        : isSurvivor
+          ? `<div class="preview-chip">${hoverPreview.afterRange}</div>`
+          : '';
+
+      row.innerHTML = `
+        <div class="tl-time num">${displayTime}</div>
+        <div class="tl-rail">
+          <div class="rail-dot"></div>
+          <div class="rail-line"></div>
+        </div>
+        <div class="tl-card">
+          <div class="card-top">
+            <span class="card-name">${tag.name}</span>
+            <span class="card-dur num">${isCurrent ? `<span class="live-badge"><span class="live-dot"></span>进行中 · ${fmtDur(dur)}</span>` : fmtDur(dur)}</span>
+          </div>
+          ${chipHtml}
+          <svg class="hold-ring" viewBox="0 0 28 28">
+            <circle cx="14" cy="14" r="12" fill="none" stroke="rgba(26,28,32,0.16)" stroke-width="2.5"/>
+            <circle class="progress" cx="14" cy="14" r="12" fill="none" stroke="#1a1c20" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90 14 14)"/>
+          </svg>
+        </div>
+      `;
+
+      bindLongPress(row, block);
+      $timeline.appendChild(row);
+    });
+  }
+
+  // Only update classes/content smoothly without destroying DOM nodes during hover preview
+  function applyPreviewToDOM() {
+    const blocks = deriveBlocks(points, NOW);
+    const rows = $timeline.querySelectorAll('.tl-row');
+    rows.forEach((row) => {
+      const id = row.dataset.id;
+      const block = blocks.find(b => b.start.id === id);
+      if (!block) return;
+
+      row.classList.remove('preview-selected', 'preview-absorbed', 'preview-survivor', 'dir-prev', 'dir-next', 'preview-shift-time');
+      const oldChip = row.querySelector('.preview-chip');
+      if (oldChip) oldChip.remove();
+
+      const timeEl = row.querySelector('.tl-time');
+      const cardEl = row.querySelector('.tl-card');
+      timeEl.textContent = fmtTime(block.start.at);
+
+      if (!hoverPreview) return;
+
+      const isTarget = hoverPreview.targetId === id;
+      const isSurvivor = hoverPreview.survivorId === id;
+      const dirClass = hoverPreview.direction === 'INTO_PREVIOUS' ? 'dir-prev' : 'dir-next';
+
+      if (isTarget) {
+        row.classList.add('preview-absorbed', dirClass);
+        row.style.setProperty('--preview-color', hoverPreview.color);
+        row.style.setProperty('--preview-bg', hoverPreview.bg);
+        row.style.setProperty('--preview-ink', hoverPreview.ink);
+        const chip = document.createElement('div');
+        chip.className = 'preview-chip';
+        chip.textContent = hoverPreview.direction === 'INTO_PREVIOUS'
+          ? `↑ 并入「${hoverPreview.survivorName}」`
+          : `↓ 并入「${hoverPreview.survivorName}」`;
+        cardEl.appendChild(chip);
+      } else if (isSurvivor) {
+        row.classList.add('preview-survivor', dirClass);
+        row.style.setProperty('--preview-color', hoverPreview.color);
+        row.style.setProperty('--preview-glow', hoverPreview.color + '33');
+        if (hoverPreview.direction === 'INTO_NEXT') {
+          row.classList.add('preview-shift-time');
+          timeEl.textContent = fmtTime(hoverPreview.newStartAt);
+        }
+        const chip = document.createElement('div');
+        chip.className = 'preview-chip num';
+        chip.textContent = `→ ${hoverPreview.afterRange}`;
+        cardEl.appendChild(chip);
+      }
+    });
+  }
+
+  function bindLongPress(row, block) {
+    let timer = null;
+    let startX = 0, startY = 0;
+
+    const cancel = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      row.classList.remove('holding');
+    };
+
+    row.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (animating) return;
+      startX = e.clientX;
+      startY = e.clientY;
+      row.classList.add('holding');
+      timer = setTimeout(() => {
+        timer = null;
+        row.classList.remove('holding');
+        openSheet(block.start.id);
+      }, 600);
+    });
+    row.addEventListener('pointermove', (e) => {
+      if (timer && (Math.abs(e.clientX - startX) > 10 || Math.abs(e.clientY - startY) > 10)) {
+        cancel();
+      }
+    });
+    row.addEventListener('pointerup', cancel);
+    row.addEventListener('pointerleave', cancel);
+    row.addEventListener('pointercancel', cancel);
+    row.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
+  function buildMiniDiff(preview) {
+    const blocks = preview.blocks;
+    const i = preview.index;
+    const prev = blocks[i - 1] || null;
+    const curr = blocks[i];
+    const next = blocks[i + 1] || null;
+
+    // Show up to 3 neighboring blocks [prev, curr, next]
+    const slice = [prev, curr, next].filter(Boolean);
+    const totalDur = slice.reduce((a, b) => a + Math.max(20, b.endAt - b.start.at), 0);
+    const flexFor = (b) => Math.max(0.18, Math.max(20, b.endAt - b.start.at) / totalDur);
+
+    const survivorTag = tagOf(preview.survivorBefore.start.tagId);
+
+    const beforeSegs = slice.map((b) => {
+      const t = tagOf(b.start.tagId);
+      const isTarget = b.start.id === curr.start.id;
+      return `<span class="seg ${isTarget ? 'target' : ''}" style="flex:${flexFor(b)};background:${t.rail};opacity:${isTarget ? 0.95 : 0.72}"></span>`;
+    }).join('');
+
+    const afterSegs = slice.map((b) => {
+      if (b.start.id === curr.start.id) {
+        return `<span class="seg absorbed-hatch grown-glow" style="flex:${flexFor(b)};background-color:${survivorTag.rail};"></span>`;
+      }
+      if (b.start.id === preview.survivorBefore.start.id) {
+        return `<span class="seg" style="flex:${flexFor(b)};background:${survivorTag.rail};"></span>`;
+      }
+      const t = tagOf(b.start.tagId);
+      return `<span class="seg" style="flex:${flexFor(b)};background:${t.rail};opacity:0.42"></span>`;
+    }).join('');
+
+    return `
+      <div class="mini-diff">
+        <div class="mini-side">
+          <div class="mini-label">现在</div>
+          <div class="mini-bar">${beforeSegs}</div>
+        </div>
+        <div class="mini-arrow">→</div>
+        <div class="mini-side">
+          <div class="mini-label">之后</div>
+          <div class="mini-bar">${afterSegs}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function openSheet(blockId) {
+    const blocks = deriveBlocks(points, NOW);
+    const block = blocks.find(b => b.start.id === blockId);
+    if (!block) return;
+
+    sheetBlockId = blockId;
+    hoverPreview = null;
+    const tag = tagOf(block.start.tagId);
+    $sheetTitle.textContent = `合并 ${fmtRange(block)}`;
+    $sheetSub.textContent = `${tag.name} · 选择要并入的方向`;
+
+    const previews = mergePreviews(points, block, NOW);
+    $sheetOptions.innerHTML = '';
+
+    if (previews.length === 0) {
+      const btn = document.createElement('button');
+      btn.className = 'opt-card danger';
+      btn.innerHTML = `<span>🗑</span><span>删除这一段</span>`;
+      btn.addEventListener('click', () => executeDeleteOnly(block));
+      $sheetOptions.appendChild(btn);
+    } else {
+      previews.forEach((p) => {
+        const sTag = tagOf(p.survivorBefore.start.tagId);
+        const arrow = p.direction === 'INTO_PREVIOUS' ? '↑' : '↓';
+        const dirText = p.direction === 'INTO_PREVIOUS' ? '并入上一段' : '并入下一段';
+        const beforeRange = fmtRange(p.survivorBefore);
+        const afterRange = fmtRange(p.survivorAfter);
+
+        const card = document.createElement('button');
+        card.className = 'opt-card';
+        card.dataset.direction = p.direction;
+        card.style.setProperty('--opt-accent', sTag.rail);
+        card.style.setProperty('--opt-bg', sTag.bg);
+        card.style.setProperty('--opt-ink', sTag.ink);
+        card.innerHTML = `
+          <div class="opt-head">
+            <span class="opt-arrow">${arrow}</span>
+            <span>${dirText}</span>
+            <span class="opt-dot"></span>
+            <span>${sTag.name}</span>
+          </div>
+          ${buildMiniDiff(p)}
+          <div class="opt-time num">${beforeRange} → ${afterRange}</div>
+        `;
+
+        const previewObj = {
+          direction: p.direction,
+          targetId: block.start.id,
+          survivorId: p.survivorBefore.start.id,
+          survivorName: sTag.name,
+          color: sTag.rail,
+          bg: sTag.bg,
+          ink: sTag.ink,
+          newStartAt: p.survivorAfter.start.at,
+          afterRange,
+        };
+
+        const enter = () => {
+          card.classList.add('active');
+          hoverPreview = previewObj;
+          applyPreviewToDOM();
+        };
+        const leave = () => {
+          card.classList.remove('active');
+          if (hoverPreview === previewObj) {
+            hoverPreview = null;
+            applyPreviewToDOM();
+          }
+        };
+
+        card.addEventListener('pointerenter', enter);
+        card.addEventListener('pointerleave', leave);
+        card.addEventListener('focus', enter);
+        card.addEventListener('blur', leave);
+        card.addEventListener('click', () => executeMerge(block, p));
+        $sheetOptions.appendChild(card);
+      });
+    }
+
+    $phone.classList.add('sheet-open');
+    applyPreviewToDOM();
+  }
+
+  function closeSheet() {
+    $phone.classList.remove('sheet-open');
+    sheetBlockId = null;
+    hoverPreview = null;
+    applyPreviewToDOM();
+  }
+
+  function showSnackbar(message, onUndo) {
+    if (snackTimer) clearTimeout(snackTimer);
+    $snackText.textContent = message;
+    undoAction = onUndo;
+    $snackbar.classList.add('show');
+    snackTimer = setTimeout(() => {
+      $snackbar.classList.remove('show');
+      undoAction = null;
+    }, 5500);
+  }
+
+  function executeMerge(block, preview) {
+    const snapshot = points.map(p => ({ ...p }));
+    const sTag = tagOf(preview.survivorAfter.start.tagId);
+    const afterRange = fmtRange(preview.survivorAfter);
+
+    closeSheet();
+    animating = true;
+
+    const targetRow = $timeline.querySelector(`.tl-row[data-id="${block.start.id}"]`);
+    if (targetRow) {
+      targetRow.classList.add('collapsing');
+    }
+
+    setTimeout(() => {
+      if (preview.direction === 'INTO_PREVIOUS') {
+        points = points.filter(p => p.id !== block.start.id);
+      } else {
+        const nextId = block.end.id;
+        points = points
+          .filter(p => p.id !== block.start.id)
+          .map(p => p.id === nextId ? { ...p, at: block.start.at } : p);
+      }
+      renderTimeline();
+      animating = false;
+      showSnackbar(`「${sTag.name}」现在是 ${afterRange}`, () => {
+        points = snapshot;
+        renderTimeline(block.start.id);
+      });
+    }, 280);
+  }
+
+  function executeDeleteOnly(block) {
+    const snapshot = points.map(p => ({ ...p }));
+    closeSheet();
+    animating = true;
+    const targetRow = $timeline.querySelector(`.tl-row[data-id="${block.start.id}"]`);
+    if (targetRow) targetRow.classList.add('collapsing');
+    setTimeout(() => {
+      points = points.filter(p => p.id !== block.start.id);
+      renderTimeline();
+      animating = false;
+      showSnackbar('已删除时间点', () => {
+        points = snapshot;
+        renderTimeline(block.start.id);
+      });
+    }, 280);
+  }
+
+  $scrim.addEventListener('click', closeSheet);
+  $snackUndo.addEventListener('click', () => {
+    if (undoAction) {
+      const fn = undoAction;
+      undoAction = null;
+      if (snackTimer) clearTimeout(snackTimer);
+      $snackbar.classList.remove('show');
+      fn();
+    }
+  });
+
+  $btnReset.addEventListener('click', () => {
+    singleMode = false;
+    $btnSingle.classList.remove('active');
+    closeSheet();
+    $snackbar.classList.remove('show');
+    points = defaultPoints();
+    renderTimeline();
+  });
+
+  $btnSingle.addEventListener('click', () => {
+    singleMode = !singleMode;
+    $btnSingle.classList.toggle('active', singleMode);
+    closeSheet();
+    $snackbar.classList.remove('show');
+    points = singleMode ? singlePoint() : defaultPoints();
+    renderTimeline();
+  });
+
+  renderTimeline();
+})();
+</script>
+</body>
+</html>

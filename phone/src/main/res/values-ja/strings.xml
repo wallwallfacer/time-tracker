@@ -24,7 +24,14 @@
     <string name="undo">元に戻す</string>
     <string name="new_tag">新しいタグ</string>
     <string name="insert_point">間にポイントを挿入</string>
-    <string name="delete_start">開始ポイントを削除</string>
+    <string name="delete_start">このブロックを結合…</string>
+    <string name="merge_title">%1$s を結合</string>
+    <string name="merge_into_previous">前のブロックに結合</string>
+    <string name="merge_into_next">次のブロックに結合</string>
+    <string name="delete_block">このブロックを削除</string>
+    <string name="merged_result">「%1$s」は %2$s になりました</string>
+    <string name="merge_before">現在</string>
+    <string name="merge_after">結合後</string>
     <string name="note_hint">メモ（任意）</string>
     <string name="tap_to_change">%1$s · 時刻をタップして変更</string>
     <string name="tag_name">タグ名</string>

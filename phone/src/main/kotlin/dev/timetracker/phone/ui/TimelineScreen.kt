@@ -44,6 +44,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -96,6 +98,7 @@ fun TimelineScreen(
                         textAlign = TextAlign.Center,
                     )
                 } else {
+                    val haptics = LocalHapticFeedback.current
                     // Bottom padding keeps the last row clear of the Mark button.
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp)) {
                         items(state.rows, key = { it.block.block.start.id }) { row ->
@@ -103,7 +106,10 @@ fun TimelineScreen(
                                 TimelineRowArgs(
                                     row, zone,
                                     onClick = { onRowClick(row.block.block) },
-                                    onLongClick = { onDeleteRow(row.block.block) },
+                                    onLongClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onDeleteRow(row.block.block)
+                                    },
                                 ),
                             )
                         }

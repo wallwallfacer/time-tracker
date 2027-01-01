@@ -7,6 +7,7 @@ import dev.timetracker.core.SavedTag
 import dev.timetracker.core.Snapshot
 import dev.timetracker.core.Source
 import dev.timetracker.core.Tag
+import dev.timetracker.core.deriveBlocks
 import dev.timetracker.core.fromCsv
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.first
@@ -102,6 +103,28 @@ class PointDaoTest {
         } finally {
             other.close()
         }
+    }
+
+    @Test fun `mergeIntoNext moves next point back and undo restores both`() = runTest {
+        val work = repo.createTag("Work")!!
+        val read = repo.createTag("Read")!!
+        repo.mark(Source.PHONE, at = 100, id = "a"); repo.setTag("a", work.id)
+        repo.mark(Source.PHONE, at = 200, id = "b"); repo.setNote("b", "gap")
+        repo.mark(Source.WATCH, at = 300, id = "c"); repo.setTag("c", read.id); repo.setNote("c", "ch 1")
+        val before = repo.points.first().associateBy { it.id }
+        val middle = deriveBlocks(before.values.toList(), now = 500)[1]
+
+        repo.mergeIntoNext(middle)
+        val after = repo.points.first().associateBy { it.id }
+        assertEquals(setOf("a", "c"), after.keys)
+        assertEquals(200L, after.getValue("c").at)
+        assertEquals(read.id, after.getValue("c").tagId)
+        assertEquals("ch 1", after.getValue("c").note)
+        assertEquals(Source.WATCH, after.getValue("c").source)
+
+        repo.undoMergeIntoNext(removed = middle.start, next = middle.end!!)
+        val restored = repo.points.first().associateBy { it.id }
+        assertEquals(before, restored)
     }
 
     @Test fun `setTag touches lastUsedAt`() = runTest {

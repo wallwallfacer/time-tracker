@@ -24,7 +24,14 @@
     <string name="undo">실행취소</string>
     <string name="new_tag">새 태그</string>
     <string name="insert_point">중간에 포인트 삽입</string>
-    <string name="delete_start">시작 포인트 삭제</string>
+    <string name="delete_start">이 블록 병합…</string>
+    <string name="merge_title">%1$s 병합</string>
+    <string name="merge_into_previous">이전 블록에 병합</string>
+    <string name="merge_into_next">다음 블록에 병합</string>
+    <string name="delete_block">이 블록 삭제</string>
+    <string name="merged_result">“%1$s”이(가) %2$s(으)로 변경되었습니다</string>
+    <string name="merge_before">현재</string>
+    <string name="merge_after">이후</string>
     <string name="note_hint">메모(선택사항)</string>
     <string name="tap_to_change">%1$s · 시간을 탭하여 변경</string>
     <string name="tag_name">태그 이름</string>

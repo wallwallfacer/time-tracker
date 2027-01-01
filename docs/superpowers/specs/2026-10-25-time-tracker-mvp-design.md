@@ -120,7 +120,9 @@ every edit a plain row operation:
 |------|---------------|------------------|
 | Mark a point | insert | new block is unlabeled |
 | Label a block | update `tagId` on its start point | — |
-| Delete a point | delete row | the two neighbours merge; the earlier point's label survives |
+| Merge a block into previous | delete row | the previous block absorbs it; the earlier point's label survives |
+| Merge a block into next | move next point's `at` to this block's start, then delete this row | the next block absorbs it; the next point's id, label, note, and source survive |
+| Delete the only block | delete row | allowed when no neighbour exists (single point) |
 | Move a point | update `at` | label travels with the point; constrained to stay between its neighbours (non-strict: `prev.at <= at <= next.at`); a picked time that fits no adjacent date is rejected with a message, never clamped |
 | Insert a point inside a block | insert with `at` chosen by owner | the new point is unlabeled; the first half keeps the old label. Same rule as a late-arriving watch point, so there is one insert path |
 

@@ -24,7 +24,14 @@
     <string name="undo">Buat asal</string>
     <string name="new_tag">Tag baharu</string>
     <string name="insert_point">Sisipkan titik di tengah</string>
-    <string name="delete_start">Padam titik mula</string>
+    <string name="delete_start">Gabungkan blok ini…</string>
+    <string name="merge_title">Gabungkan %1$s</string>
+    <string name="merge_into_previous">Gabungkan ke blok sebelumnya</string>
+    <string name="merge_into_next">Gabungkan ke blok seterusnya</string>
+    <string name="delete_block">Padam blok ini</string>
+    <string name="merged_result">“%1$s” kini %2$s</string>
+    <string name="merge_before">Sebelum</string>
+    <string name="merge_after">Selepas</string>
     <string name="note_hint">Nota (pilihan)</string>
     <string name="tap_to_change">%1$s · ketik masa untuk menukarnya</string>
     <string name="tag_name">Nama tag</string>

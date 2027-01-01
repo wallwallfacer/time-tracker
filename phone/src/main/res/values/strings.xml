@@ -26,7 +26,14 @@
     <string name="undo">Undo</string>
     <string name="new_tag">New tag</string>
     <string name="insert_point">Insert a point in the middle</string>
-    <string name="delete_start">Delete start point</string>
+    <string name="delete_start">Merge this block…</string>
+    <string name="merge_title">Merge %1$s</string>
+    <string name="merge_into_previous">Merge into previous</string>
+    <string name="merge_into_next">Merge into next</string>
+    <string name="delete_block">Delete this block</string>
+    <string name="merged_result">“%1$s” is now %2$s</string>
+    <string name="merge_before">Before</string>
+    <string name="merge_after">After</string>
     <string name="note_hint">Note (optional)</string>
     <string name="tap_to_change">%1$s · tap a time to change it</string>
     <string name="tag_name">Tag name</string>
